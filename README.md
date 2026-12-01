@@ -16,7 +16,8 @@ An independent, **visual-only Robux send demo** inspired by the supplied dashboa
 
 - Enter a public Roblox username for a profile or recipient. After site sign-in, the server requests their public profile and avatar thumbnail from Roblox's public APIs; if lookup is unavailable, the UI labels an unverified illustrated avatar. No Roblox sign-in is involved.
 - Click the displayed balance to set any **demo** amount from 0 to 999,999,999. It is stored only in the browser; numeric demo sends subtract from it. Unlimited has no numeric deduction.
-- The dollar figures reproduce the reference screenshot's **mock prices**. They are not real offers or checkout links; clicking one opens the visual send preview.
+- The dollar figures reproduce the original reference's **mock prices**. They are not real offers or checkout links; clicking one opens the visual send flow. They remain in dollars even though the newer layout reference uses rupees.
+- Sidebar counts and the bottom-left Chat dock are decorative. Chat opens an empty local panel; it does not send or receive messages.
 - Recent activity, selected profile, and the displayed balance are stored locally in the browser. The final “Sent” screen contains no repeated simulation warning; the footer remains the disclosure that no real Robux are sent.
 
 ## Setup and hosting

@@ -2,10 +2,10 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Bell, Check, ChevronRight, Clock3,
-  Compass, Gift, Home, Info, MessageSquare, Newspaper,
-  Package, Repeat2, Search, Send, Settings2, Store, UserRound,
-  UsersRound, X,
+  ArrowLeft, ArrowRight, Backpack, Bell, Check, ChevronRight, Clock3,
+  Gift, Home, Info, MessageSquareText, Newspaper, PersonStanding,
+  Repeat2, Search, Settings, SquarePen, Store, Upload, UserRound,
+  Users, UsersRound, X,
 } from "lucide-react";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import { normalizeUsername, safeAvatarUrl, USERNAME_PATTERN } from "@/lib/players";
@@ -64,6 +64,13 @@ function RobuxIcon({ className = "" }: { className?: string }) {
   // Uses the Robux vector asset in /public/robux.svg as a CSS mask.
   return <span className={`robux-icon ${className}`} aria-hidden="true" />;
 }
+function RobloxPlusIcon() {
+  // Separate outlined spiral mark; this is intentionally not the Robux balance icon.
+  return <svg className="demo-plus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4.4 17.3V7.2L12 2.8l7.6 4.4v9.6L12 21.2l-3.1-1.8" />
+    <path d="M8.9 18V8.4h6.3v6.8h-3.4" />
+  </svg>;
+}
 async function lookupPublicPlayer(clean: string, signal: AbortSignal): Promise<PlayerResult> {
   try {
     const response = await fetch("/api/players", {
@@ -117,6 +124,7 @@ export default function Studio() {
   const [accountNotice, setAccountNotice] = useState("");
   const [recent, setRecent] = useState<Player[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
   const usernameInput = useRef<HTMLInputElement>(null);
   const accountInput = useRef<HTMLInputElement>(null);
@@ -337,24 +345,24 @@ export default function Studio() {
   return (
     <div className="demo-shell" id="top">
       <header className="demo-topbar">
-        <a className="demo-wordmark" href="#top" aria-label="Robux dashboard home">
-          <strong>ROBLOX</strong>
+        <a className="demo-wordmark" href="#top" aria-label="Roblox dashboard home">
+          <strong className="demo-brand" aria-hidden="true">R<span className="demo-brand-o" />BLOX</strong>
         </a>
         <nav className="demo-topnav" aria-label="Main navigation">
           <button type="button" onClick={showDemoInfo}>Charts</button>
           <button type="button" onClick={showDemoInfo}>Marketplace</button>
           <button type="button" onClick={showDemoInfo}>Create</button>
-          <button type="button" className="selected" onClick={() => scrollTo("packages")}>Robux</button>
+          <button type="button" className="selected" aria-current="page" onClick={() => scrollTo("packages")}>Robux</button>
         </nav>
-        <button className="demo-header-search" type="button" onClick={() => openDialog()}><Search size={18} /> <span>Search</span></button>
+        <button className="demo-header-search" type="button" onClick={() => openDialog()}><Search size={19} /> <span>Search</span></button>
         <div className="demo-header-right">
           <button type="button" className="demo-header-account" onClick={() => openSettings("account")} aria-label="Choose account">
             {account ? <PlayerAvatar name={account.username} src={account.avatarUrl} className="demo-account-image" /> : <span className="demo-account-avatar"><UserRound size={17} /></span>}
             <span>{account?.displayName || "Choose account"}</span>
           </button>
-          <button className="demo-icon-action" type="button" aria-label="Notifications" aria-expanded={infoOpen} onClick={() => setInfoOpen(!infoOpen)}><Bell size={19} /></button>
+          <button className="demo-icon-action demo-notifications" type="button" aria-label="Notifications" aria-expanded={infoOpen} onClick={() => setInfoOpen(!infoOpen)}><Bell size={22} /><span className="demo-notification-count" aria-hidden="true">9</span></button>
           <button className="demo-header-balance" type="button" onClick={() => openSettings("balance")} aria-label="Edit Robux balance"><RobuxIcon />{balance.toLocaleString("en-US")}</button>
-          <button className="demo-icon-action" type="button" aria-label="Edit balance" onClick={() => openSettings("balance")}><Settings2 size={19} /></button>
+          <button className="demo-icon-action" type="button" aria-label="Edit balance" onClick={() => openSettings("balance")}><Settings size={22} /></button>
         </div>
         {infoOpen && <div className="demo-header-popover" role="status"><strong>Nothing here yet</strong><p>This section is not available.</p><button type="button" onClick={() => setInfoOpen(false)}>Got it</button></div>}
       </header>
@@ -362,24 +370,24 @@ export default function Studio() {
       <aside className="demo-sidebar" aria-label="Sidebar navigation">
         <button type="button" className="demo-sidebar-user" onClick={() => openSettings("account")} aria-label="Choose account and avatar">
           {account ? <PlayerAvatar name={account.username} src={account.avatarUrl} className="demo-sidebar-avatar" /> : <span className="demo-sidebar-user-icon"><UserRound size={19} /></span>}
-          <span><strong>{account?.displayName || "Choose account"}</strong><small>{account ? `@${account.username}${account.verified ? "" : " · illustrated"}` : "Public username only"}</small></span>
+          <span><strong>{account?.displayName || "Choose account"}</strong>{(!account || !account.verified) && <small>{account ? `@${account.username} · illustrated` : "Public username only"}</small>}</span>
         </button>
         <nav className="demo-side-links">
-          <button type="button" onClick={() => scrollTo("top")}><Home size={19} /> Home</button>
-          <button type="button" onClick={() => openSettings("account")}><UserRound size={19} /> Profile</button>
-          <button type="button" onClick={showDemoInfo}><RobuxIcon /> Roblox Plus</button>
-          <button type="button" onClick={showDemoInfo}><MessageSquare size={19} /> Messages <span className="demo-message-count">1</span></button>
-          <button type="button" onClick={() => openDialog()}><UsersRound size={19} /> Friends</button>
-          <button type="button" onClick={() => openSettings("account")}><Compass size={19} /> Avatar</button>
-          <button type="button" onClick={showDemoInfo}><Package size={19} /> Inventory</button>
-          <button type="button" onClick={showDemoInfo}><Repeat2 size={19} /> Trade</button>
-          <button type="button" onClick={showDemoInfo}><UsersRound size={19} /> Communities</button>
-          <button type="button" onClick={showDemoInfo}><Newspaper size={19} /> Newsroom</button>
-          <button type="button" onClick={showDemoInfo}><Store size={19} /> Official Store</button>
-          <button type="button" onClick={showDemoInfo}><Gift size={19} /> Buy Gift Cards</button>
+          <button type="button" onClick={() => scrollTo("top")}><Home /> Home</button>
+          <button type="button" onClick={() => openSettings("account")}><UserRound /> Profile</button>
+          <button type="button" onClick={showDemoInfo}><RobloxPlusIcon /> Roblox Plus</button>
+          <button type="button" onClick={showDemoInfo}><MessageSquareText /> Messages <span className="demo-message-count" aria-hidden="true">2</span></button>
+          <button type="button" onClick={() => openDialog()}><UsersRound /> Friends <span className="demo-message-count" aria-hidden="true">149</span></button>
+          <button type="button" onClick={() => openSettings("account")}><PersonStanding /> Avatar</button>
+          <button type="button" onClick={showDemoInfo}><Backpack /> Inventory</button>
+          <button type="button" onClick={showDemoInfo}><Repeat2 /> Trade</button>
+          <button type="button" onClick={showDemoInfo}><Users /> Communities</button>
+          <button type="button" onClick={showDemoInfo}><Newspaper /> Newsroom</button>
+          <button type="button" onClick={showDemoInfo}><Store /> Official Store</button>
+          <button type="button" onClick={showDemoInfo}><Gift /> Buy Gift Cards</button>
         </nav>
         <div className="demo-sidebar-promo">
-          <RobuxIcon />
+          <RobloxPlusIcon />
           <p>More fun with Roblox Plus. Explore what&apos;s new.</p>
           <button type="button" onClick={showDemoInfo}>Learn more</button>
         </div>
@@ -388,7 +396,7 @@ export default function Studio() {
       <main className="demo-main">
         <div className="demo-main-top"><div className="demo-balance">
           <button type="button" className="demo-balance-value" onClick={() => openSettings("balance")} aria-label="Change Robux balance"><RobuxIcon /><strong>{balance.toLocaleString("en-US")}</strong></button>
-          <button type="button" className="demo-balance-send" onClick={() => openDialog()}><Send size={14} /> Send</button>
+          <button type="button" className="demo-balance-send" onClick={() => openDialog()}><Upload size={16} /> Send</button>
         </div></div>
         <div className="demo-intro"><h1>Enjoy up to 25%<br />more Robux</h1></div>
         <section className="demo-packages" id="packages">
@@ -402,9 +410,17 @@ export default function Studio() {
         <section className="demo-activity" id="activity"><div className="demo-section-title"><div><h2>Recent activity</h2><p>Only visible on this device.</p></div><span className="demo-activity-count">{recent.length} SAVED</span></div>{recent.length ? <div className="demo-activity-list">{recent.map((item) => <button type="button" key={item.username} className="demo-activity-row" onClick={() => { openDialog(); setUsername(item.username); setPlayer(item); setLookupStatus(item.verified ? "found" : "preview"); }}><PlayerAvatar name={item.username} src={item.avatarUrl} className="demo-activity-avatar" /><span><strong>{item.displayName}</strong><small>@{item.username} · {item.verified ? "Public player" : "Unverified illustration"}</small></span><span>View again <ChevronRight size={16} /></span></button>)}</div> : <div className="demo-activity-empty"><Clock3 size={20} /> Your recent activity will appear here after you try the send flow.</div>}</section>
         <footer className="demo-disclosure" id="about" aria-label="About this site">
           <strong>UNOFFICIAL VISUAL DEMO · NOT AFFILIATED WITH ROBLOX</strong>
-          <p>Illustrative bonuses and prices only. No purchase or real Robux transfer is possible. The DEMO BALANCE and “Sent” confirmation are simulated; no real Robux are sent. Public usernames may display public avatars; no Roblox login or payment is needed.</p>
+          <p>Bonuses, prices, navigation counts, and chat are illustrative. No purchase or real Robux transfer is possible. The DEMO BALANCE and “Sent” confirmation are simulated; no real Robux are sent. Public usernames may display public avatars; no Roblox login or payment is needed.</p>
         </footer>
       </main>
+
+      <div className="demo-chat-dock">
+        <section id="demo-chat-panel" className="demo-chat-panel" aria-label="Chat panel" hidden={!chatOpen}>
+          <div className="demo-chat-panel-header"><strong>Chat</strong><button type="button" aria-label="Close chat" onClick={() => setChatOpen(false)}><X size={18} /></button></div>
+          <p>No conversations yet.</p>
+        </section>
+        <button type="button" className="demo-chat-toggle" aria-expanded={chatOpen} aria-controls="demo-chat-panel" onClick={() => setChatOpen((open) => !open)}><MessageSquareText size={19} /><span>Chat</span><SquarePen size={17} /></button>
+      </div>
 
       {(dialogOpen || settingsDialog) && <div className="demo-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}><div ref={dialogRef} className="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="demo-dialog-title" tabIndex={-1}>
         {dialogOpen && <>
