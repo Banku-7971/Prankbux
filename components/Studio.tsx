@@ -41,6 +41,19 @@ const PACKAGES = [
   { amount: "1000", previous: "800", bonus: "+ 200 more", price: "$10.62" },
   { amount: "500", previous: "400", bonus: "+ 100 more", price: "$5.31" },
 ] as const;
+type Package = (typeof PACKAGES)[number];
+
+function PackageRow({ item, onSelect }: { item: Package; onSelect: (amount: DemoAmount) => void }) {
+  return <div className="demo-package-row">
+    <div className="demo-package-amount"><RobuxIcon /><strong>{Number(item.amount).toLocaleString("en-US")}</strong>
+      <span className="demo-package-previous"><RobuxIcon />{item.previous}</span></div>
+    <span className="demo-package-bonus">{item.bonus}</span>
+    <button type="button" className={`demo-package-button ${"featured" in item && item.featured ? "featured" : ""}`}
+      onClick={() => onSelect(item.amount)}
+      aria-label={`Open send flow for ${Number(item.amount).toLocaleString("en-US")} Robux; listed ${item.price}`}>
+      {item.price}</button>
+  </div>;
+}
 
 function formatAmount(amount: DemoAmount): string {
   return amount === "unlimited" ? "Unlimited" : Number(amount).toLocaleString("en-US");
@@ -416,12 +429,25 @@ export default function Studio() {
         </div></div>
         <div className="demo-intro"><h1>Enjoy up to 25%<br />more Robux</h1></div>
         <section className="demo-packages" id="packages">
-          <div className="demo-section-title"><h2>Robux packages</h2></div>
-          <div className="demo-package-list">{PACKAGES.map((item) => <div className="demo-package-row" key={item.amount}>
-            <div className="demo-package-amount"><RobuxIcon /><strong>{Number(item.amount).toLocaleString("en-US")}</strong><span className="demo-package-previous"><RobuxIcon />{item.previous}</span></div>
-            <span className="demo-package-bonus">{item.bonus}</span>
-            <button type="button" className={`demo-package-button ${"featured" in item && item.featured ? "featured" : ""}`} onClick={() => openDialog(item.amount)} aria-label={`Open send flow for ${Number(item.amount).toLocaleString("en-US")} Robux; listed ${item.price}`}>{item.price}</button>
-          </div>)}</div>
+          <div className="demo-section-title demo-desktop-packages-title"><h2>Robux packages</h2></div>
+          <div className="demo-package-list demo-desktop-packages">{PACKAGES.map((item) =>
+            <PackageRow key={item.amount} item={item} onSelect={openDialog} />)}</div>
+          <div className="demo-mobile-offer">
+            <h2>Bonus item we picked for you</h2>
+            <div className="demo-mobile-offer-card">
+              <div className="demo-mobile-offer-art">
+                <span className="demo-offer-multiplier" aria-hidden="true">×2</span>
+                <div className="demo-mobile-offer-copy"><strong>Steal a Brainrot <Info size={14} aria-hidden="true" /></strong>
+                  <span>2× Money <small>· visual demo</small></span></div>
+              </div>
+              <div className="demo-mobile-offer-packages">{PACKAGES.slice(0, 5).map((item) =>
+                <PackageRow key={item.amount} item={item} onSelect={openDialog} />)}</div>
+            </div>
+            <details className="demo-mobile-more"><summary>More packages <ChevronRight size={18} aria-hidden="true" /></summary>
+              <div className="demo-mobile-more-list">{PACKAGES.slice(5).map((item) =>
+                <PackageRow key={item.amount} item={item} onSelect={openDialog} />)}</div>
+            </details>
+          </div>
         </section>
         <section className="demo-activity" id="activity"><div className="demo-section-title"><div><h2>Recent activity</h2><p>Only visible on this device.</p></div><span className="demo-activity-count">{recent.length} SAVED</span></div>{recent.length ? <div className="demo-activity-list">{recent.map((item) => <button type="button" key={item.username} className="demo-activity-row" onClick={() => { openDialog(); setUsername(item.username); setPlayer(item); setLookupStatus(item.verified ? "found" : "preview"); }}><PlayerAvatar name={item.username} src={item.avatarUrl} className="demo-activity-avatar" /><span><strong>{item.displayName}</strong><small>@{item.username} · {item.verified ? "Public player" : "Unverified illustration"}</small></span><span>View again <ChevronRight size={16} /></span></button>)}</div> : <div className="demo-activity-empty"><Clock3 size={20} /> Your recent activity will appear here after you try the send flow.</div>}</section>
         <footer className="demo-disclosure" id="about" aria-label="About this site">
