@@ -11,8 +11,11 @@ const events = [];
 const attempts = new Map();
 let nextId = 1;
 
-function log(kind, outcome, ip, path, deviceId = null) {
-  events.unshift({ id: nextId++, occurred_at: new Date().toISOString(), kind, outcome, ip: ip || null, path, device_id: deviceId });
+function log(kind, outcome, ip, path, deviceId = null, details = {}) {
+  const fields = ['user_agent', 'accept_language', 'referrer_origin', 'country', 'region', 'city', 'geo_timezone', 'client_info'];
+  events.unshift({ id: nextId++, occurred_at: new Date().toISOString(), kind, outcome,
+    ip: ip || null, path, device_id: deviceId,
+    ...Object.fromEntries(fields.map(field => [field, details?.[field] ?? null])) });
 }
 function adminState(hash) {
   const session = admins.find(a => a.hash === hash && !a.revoked && a.expires > Date.now());
@@ -36,6 +39,12 @@ function rpc(name, p) {
   switch (name) {
     case 'api_rate_limit': return rate(p.p_kind, p.p_ip);
     case 'api_log_event': log(p.p_kind, p.p_outcome, p.p_ip, p.p_path, p.p_device); return null;
+    case 'api_log_request': {
+      if (p.p_kind === 'site_open' && p.p_outcome === 'browser_details' && p.p_device &&
+        events.some(e => e.device_id === p.p_device && e.kind === 'site_open' && e.outcome === 'browser_details' &&
+          Date.parse(e.occurred_at) > Date.now() - 5 * 60 * 1000)) return null;
+      log(p.p_kind, p.p_outcome, p.p_ip, p.p_path, p.p_device, p.p_details); return null;
+    }
     case 'api_check_device': {
       const device = activeDevices().find(d => d.token_hash === p.p_token_hash);
       if (device) device.last_seen_at = now;
@@ -155,7 +164,15 @@ http.createServer(async (req, res) => {
     else if (req.method === 'GET' && url.pathname === '/rest/v1/access_devices') result = projectFields(activeDevices(), url);
     else if (req.method === 'GET' && url.pathname === '/rest/v1/visitor_passwords') {
       result = projectFields(url.searchParams.get('disabled_at') === 'is.null' ? activePasswords() : passwords, url);
-    } else if (req.method === 'GET' && url.pathname === '/rest/v1/access_events') result = projectFields(events.slice(0, 100), url);
+    } else if (req.method === 'GET' && url.pathname === '/rest/v1/access_events') {
+      let matches = events;
+      const deviceId = url.searchParams.get('device_id');
+      const cutoff = url.searchParams.get('occurred_at');
+      if (deviceId?.startsWith('eq.')) matches = matches.filter(e => e.device_id === deviceId.slice(3));
+      if (cutoff?.startsWith('gte.')) matches = matches.filter(e => e.occurred_at >= cutoff.slice(4));
+      const limit = Math.min(Number(url.searchParams.get('limit')) || 100, 1000);
+      result = projectFields(matches.slice(0, limit), url);
+    }
     else if (req.method === 'POST' && url.pathname.startsWith('/rest/v1/rpc/')) {
       let body = '';
       for await (const chunk of req) body += chunk;

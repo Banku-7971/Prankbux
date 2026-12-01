@@ -101,6 +101,7 @@
 .demo-disclosure { width: min(100%, 720px); padding: 18px 0 4px; margin: 58px auto 0; border-top: 1px solid #e9eaed; color: #838892; font-size: 10px; line-height: 1.6; scroll-margin-top: 78px; }
 .demo-disclosure strong { display: block; margin-bottom: 5px; color: #747983; font-size: 9px; font-weight: 750; letter-spacing: .075em; }
 .demo-disclosure p { margin: 0; }
+.demo-disclosure .demo-privacy-disclosure { margin-top: 8px; }
 
 /* The bottom-left chat dock is a local visual control, not a messaging service. */
 .demo-chat-dock { position: fixed; z-index: 45; bottom: 16px; left: 16px; width: min(240px, calc(var(--demo-sidebar-width) - 32px)); }

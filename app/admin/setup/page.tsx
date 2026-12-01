@@ -12,6 +12,7 @@ export default async function AdminSetupPage() {
   const session = await adminSession();
   if (session?.state === "ready") redirect("/admin");
   if (session?.state !== "setup") redirect("/admin/login");
-  await recordEvent("admin_open", "setup", clientIp(await headers()), "/admin/setup");
+  const requestHeaders = await headers();
+  await recordEvent("admin_open", "setup", clientIp(requestHeaders), "/admin/setup", undefined, requestHeaders);
   return <AccessForm mode="setup" />;
 }

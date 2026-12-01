@@ -427,6 +427,7 @@ export default function Studio() {
         <footer className="demo-disclosure" id="about" aria-label="About this site">
           <strong>UNOFFICIAL VISUAL DEMO · NOT AFFILIATED WITH ROBLOX</strong>
           <p>Bonuses, prices, navigation counts, and chat are illustrative. No purchase or real Robux transfer is possible. The DEMO BALANCE and “Sent” confirmation are simulated; no real Robux are sent. Public usernames may display public avatars; no Roblox login or payment is needed.</p>
+          <p className="demo-privacy-disclosure">Private access log: the owner can see visit IP, browser, approximate region, and browser display/timezone hints for up to 90 days. These do not identify a verified person or precise GPS location.</p>
         </footer>
       </main>
 

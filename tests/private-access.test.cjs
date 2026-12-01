@@ -14,7 +14,9 @@ const publicPassword = 'LocalTestPublicPassword!2026';
 class Browser {
   constructor(ip) { this.ip = ip; this.cookies = new Map(); }
   async send(path, method = 'GET', data, origin = base) {
-    const headers = { 'x-forwarded-for': this.ip };
+    const headers = { 'x-forwarded-for': this.ip, 'user-agent': 'TestBrowser/1.0 (Linux)',
+      'accept-language': 'en-US,en;q=0.9', 'referer': 'https://example.org/path?token=NEVER_STORE_ME',
+      'x-vercel-ip-country': 'IN', 'x-vercel-ip-country-region': 'WB', 'x-vercel-ip-city': 'Kolkata' };
     if (this.cookies.size) headers.cookie = [...this.cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
     if (method === 'POST') { headers.origin = origin; headers['Content-Type'] = 'application/json'; }
     const response = await fetch(base + path, {
@@ -65,6 +67,8 @@ async function seedExistingBrowser(browser) {
   assert.match(response.headers.get('cache-control'), /no-store/);
   assert.equal((await first.get('/api/players?username=builderman')).status, 401);
   assert.equal((await first.get('/api/auth/site/status')).status, 401);
+  assert.equal((await first.post('/api/visits', { browserInfo: { timezone: 'Asia/Kolkata' } })).status, 401);
+  assert.equal((await first.get('/api/admin/device-details?id=00000000-0000-4000-8000-000000000001')).status, 401);
   assert.equal((await first.get('/admin')).status, 307);
   assert.equal((await first.post('/api/admin/limit', { limit: 2 })).status, 401);
   assert.equal((await first.post('/api/admin/passwords', { label: 'Friends', password: friendsPassword, limit: 2 })).status, 401);
@@ -79,11 +83,11 @@ async function seedExistingBrowser(browser) {
   assert.equal((await owner.get('/admin')).status, 307);
   assert.equal((await owner.get('/admin/setup')).status, 200);
   assert.equal((await owner.post('/api/admin/passwords', { label: 'Friends', password: friendsPassword, limit: 2 })).status, 401);
-  assert.equal((await owner.post('/api/admin/password', { newPassword: 'short' })).status, 400);
+  assert.equal((await owner.post('/api/admin/password', { newPassword: '  ' })).status, 400);
   assert.equal((await owner.post('/api/admin/password', { newPassword: adminPassword })).status, 200);
   response = await owner.get('/admin');
   assert.equal(response.status, 200, response.text.slice(0, 200));
-  assert.match(response.text, /Keep access in your hands/);
+  assert.match(response.text, /Keep access simple/);
   assert.doesNotMatch(response.text, /Robux packages/);
   assert.doesNotMatch(response.text, new RegExp(adminPassword));
   assert.equal((await owner.post('/api/admin/limit', { limit: 2 }, 'https://evil.example')).status, 403);
@@ -93,7 +97,12 @@ async function seedExistingBrowser(browser) {
   const legacy = await seedExistingBrowser(first);
   assert.equal((await first.get('/')).status, 200);
   assert.equal((await first.get('/api/auth/site/status')).status, 200);
-  assert.equal((await second.post('/api/auth/site', { password: oldPassword })).status, 403); // Existing 1-browser site cap.
+  response = await second.post('/api/auth/site', { password: oldPassword }); // Existing 1-browser site cap.
+  assert.equal(response.status, 403);
+  assert.match(response.text, /site-wide browser slots are in use.*raise the site cap/i);
+  response = await third.post('/api/auth/site', { password: 'not-a-valid-password' });
+  assert.equal(response.status, 403);
+  assert.match(response.text, /site-wide browser slots are in use/i); // No password validity oracle when full.
   response = await owner.get('/admin');
   assert.match(response.text, /Original password/);
   assert(!response.text.includes(legacy.passwordHash));
@@ -126,7 +135,12 @@ async function seedExistingBrowser(browser) {
   assert.equal((await owner.post('/api/admin/limit', { limit: 4 })).status, 200);
   assert.equal((await second.post('/api/auth/site', { password: friendsPassword })).status, 200);
   assert.equal((await third.post('/api/auth/site', { password: friendsPassword })).status, 200);
-  assert.equal((await fourth.post('/api/auth/site', { password: friendsPassword })).status, 403); // Friends cap 2, overall still has room.
+  response = await fourth.post('/api/auth/site', { password: friendsPassword }); // Friends cap 2, overall still has room.
+  assert.equal(response.status, 403);
+  const perPasswordFullError = JSON.parse(response.text).error;
+  const wrongPassword = await new Browser('203.0.113.30').post('/api/auth/site', { password: 'not-the-password' });
+  assert.equal(wrongPassword.status, 403);
+  assert.equal(JSON.parse(wrongPassword.text).error, perPasswordFullError); // No per-password guessing oracle.
   assert.equal((await fourth.post('/api/auth/site', { password: publicPassword })).status, 200);
   assert.equal((await fifth.post('/api/auth/site', { password: publicPassword })).status, 403); // Site cap 4.
   assert.equal((await second.post('/api/auth/site', { password: publicPassword })).status, 200); // Returning browser uses no second slot.
@@ -135,13 +149,37 @@ async function seedExistingBrowser(browser) {
   assert.equal(snapshot.passwords.find(p => p.label === 'Friends').used, 2);
   assert.equal(snapshot.passwords.find(p => p.label === 'Anyone').used, 1);
   assert.equal((await first.get('/api/players?username=bad!')).status, 400);
-  console.log('Independent password caps, site-wide cap, repeat browser, and IP log: PASS');
+  const friendDeviceId = snapshot.activeDevices.find(d => d.password_id === snapshot.passwords.find(p => p.label === 'Friends').id).id;
+  const browserInfo = { timezone: 'Asia/Kolkata', language: 'en-IN', platform: 'Linux',
+    screenWidth: 390, screenHeight: 844, viewportWidth: 380, viewportHeight: 760,
+    pixelRatio: 2, touchPoints: 5, colorScheme: 'dark', secret: 'DO_NOT_STORE_THIS' };
+  assert.equal((await second.post('/api/visits', { browserInfo }, 'https://evil.example')).status, 403);
+  assert.equal((await second.post('/api/visits', { browserInfo })).status, 200);
+  assert.equal((await second.post('/api/visits', { browserInfo })).status, 200); // Only one detail event per five minutes.
+  response = await owner.get(`/api/admin/device-details?id=${friendDeviceId}`);
+  assert.equal(response.status, 200);
+  const detailEvents = JSON.parse(response.text).events;
+  assert.equal(detailEvents.filter(e => e.outcome === 'browser_details').length, 1);
+  const detail = detailEvents.find(e => e.outcome === 'browser_details');
+  assert.equal(detail.client_info.timezone, 'Asia/Kolkata');
+  assert.equal(detail.client_info.screenWidth, 390);
+  assert.equal(detail.client_info.secret, undefined);
+  assert.equal(detail.referrer_origin, 'https://example.org');
+  assert.equal(detail.user_agent, 'TestBrowser/1.0 (Linux)');
+  assert.equal(detail.country, 'IN');
+  assert.equal(detail.city, 'Kolkata');
+  assert(!JSON.stringify(detailEvents).includes('NEVER_STORE_ME'));
+  assert.equal((await owner.get('/api/admin/device-details?id=bad')).status, 400);
+  console.log('Independent password caps, slot errors, visit details, and owner-only device history: PASS');
 
   const friendId = snapshot.passwords.find(p => p.label === 'Friends').id;
   const anyoneId = snapshot.passwords.find(p => p.label === 'Anyone').id;
   assert.equal((await owner.post('/api/admin/passwords/limit', { id: friendId, limit: 0 })).status, 200);
   assert.equal((await owner.post('/api/admin/limit', { limit: 0 })).status, 200);
   for (const browser of [first, second, third, fourth]) assert.equal((await browser.get('/')).status, 200);
+  response = await fifth.post('/api/auth/site', { password: publicPassword });
+  assert.equal(response.status, 403);
+  assert.match(response.text, /sign-ins are paused.*site-wide cap is 0/i);
   assert.equal((await owner.post('/api/admin/passwords/disable', { id: friendId })).status, 200);
   assert.equal((await owner.post('/api/admin/passwords/disable', { id: friendId })).status, 404);
   assert.equal((await owner.post('/api/admin/passwords/disable', { id: 'bad' })).status, 400);
@@ -197,5 +235,18 @@ async function seedExistingBrowser(browser) {
   ]);
   assert.deepEqual([attempt3.status, attempt4.status].sort(), [200, 403]);
   console.log('Concurrent per-password and site-wide claims: PASS');
+
+  // No twelve-character minimum: one entry is enough. An omitted name gets
+  // a generated label; no limit means unlimited, still capped site-wide.
+  assert.equal((await owner.post('/api/admin/passwords', { password: 'z' })).status, 200);
+  snapshot = await state();
+  assert.equal(snapshot.passwords.find(p => /^Password \d+$/.test(p.label) && p.max_devices === null)?.used, 0);
+  assert.equal((await owner.post('/api/admin/limit', { limit: 7 })).status, 200);
+  assert.equal((await new Browser('203.0.113.27').post('/api/auth/site', { password: 'z' })).status, 200);
+  assert.equal((await owner.post('/api/admin/password', { currentPassword: adminPassword, newPassword: 'X' })).status, 200);
+  assert.equal((await owner.post('/api/auth/admin/logout', {})).status, 200);
+  assert.equal((await owner.post('/api/auth/admin', { password: adminPassword })).status, 403);
+  assert.equal((await owner.post('/api/auth/admin', { password: 'X' })).status, 200);
+  console.log('Short owner and visitor passwords, one-field creation, separate authentication: PASS');
   console.log('Private-access integration suite: PASS');
 })().catch(error => { console.error(error); process.exitCode = 1; });

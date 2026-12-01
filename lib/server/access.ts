@@ -53,7 +53,9 @@ export function constantTimeMatch(candidate: string, expected: string): boolean 
 }
 
 export function validNewPassword(password: unknown): password is string {
-  return typeof password === "string" && password.length >= 12 && password.length <= 128;
+  // The owner chooses the length. Reject blank/whitespace-only input, but do
+  // not impose a minimum length on either owner or visitor passwords.
+  return typeof password === "string" && password.length <= 128 && password.trim().length > 0;
 }
 
 export async function siteSession(request?: NextRequest): Promise<string | null> {

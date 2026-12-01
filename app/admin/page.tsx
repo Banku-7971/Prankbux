@@ -10,12 +10,13 @@ export const metadata: Metadata = { title: "Access control | Owner" };
 
 export default async function AdminPage() {
   const session = await adminSession();
+  const requestHeaders = await headers();
   if (session?.state === "setup") redirect("/admin/setup");
   if (session?.state !== "ready") {
-    await recordEvent("admin_open", "locked", clientIp(await headers()), "/admin");
+    await recordEvent("admin_open", "locked", clientIp(requestHeaders), "/admin", undefined, requestHeaders);
     redirect("/admin/login");
   }
-  await recordEvent("admin_open", "allowed", clientIp(await headers()), "/admin");
+  await recordEvent("admin_open", "allowed", clientIp(requestHeaders), "/admin", undefined, requestHeaders);
   const config = await getAccessConfig();
   const [passwords, devices, events] = await Promise.all([
     getVisitorPasswords(), getActiveDevices(config.site_version), getRecentEvents(),

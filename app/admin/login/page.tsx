@@ -13,7 +13,8 @@ export default async function AdminLoginPage() {
   let state: "setup" | "ready" | null = null;
   try {
     state = (await adminSession())?.state || null;
-    await recordEvent("admin_open", "login_page", clientIp(await headers()), "/admin/login");
+    const requestHeaders = await headers();
+    await recordEvent("admin_open", "login_page", clientIp(requestHeaders), "/admin/login", undefined, requestHeaders);
   } catch { /* If storage is down, mutations fail closed. */ }
   if (state === "ready") redirect("/admin");
   if (state === "setup") redirect("/admin/setup");

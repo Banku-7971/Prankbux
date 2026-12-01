@@ -1,4 +1,5 @@
 import "server-only";
+import type { BrowserInfo } from "@/lib/browser-info";
 
 // The service-role key must exist ONLY in Vercel's server-side environment.
 // PostgREST RPCs enforce slot limits atomically inside Postgres transactions.
@@ -40,7 +41,17 @@ export type AccessEvent = {
   ip: string | null;
   path: string;
   device_id: string | null;
+  user_agent: string | null;
+  accept_language: string | null;
+  referrer_origin: string | null;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  geo_timezone: string | null;
+  client_info: Partial<BrowserInfo> | null;
 };
+
+const EVENT_FIELDS = "id,occurred_at,kind,outcome,ip,path,device_id,user_agent,accept_language,referrer_origin,country,region,city,geo_timezone,client_info";
 
 type EventKind = "site_open" | "admin_open" | "site_login" | "admin_login" |
   "site_password" | "admin_password" | "limit" | "revoke";
@@ -112,14 +123,66 @@ export function getVisitorCredentials(includeDisabled = false): Promise<VisitorC
 export function getRecentEvents(): Promise<AccessEvent[]> {
   const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
   const params = new URLSearchParams({
-    select: "id,occurred_at,kind,outcome,ip,path,device_id",
-    occurred_at: `gte.${cutoff}`, order: "occurred_at.desc", limit: "100",
+    select: EVENT_FIELDS, occurred_at: `gte.${cutoff}`, order: "occurred_at.desc", limit: "100",
   });
   return requestDatabase<AccessEvent[]>(`access_events?${params}`);
 }
 
-export function recordEvent(kind: EventKind, outcome: string, ip: string, path: string, deviceId?: string): Promise<void> {
-  return rpc<void>("api_log_event", {
+export function getDeviceEvents(id: string): Promise<AccessEvent[]> {
+  const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+  const params = new URLSearchParams({
+    select: EVENT_FIELDS, device_id: `eq.${id}`, occurred_at: `gte.${cutoff}`,
+    order: "occurred_at.desc", limit: "30",
+  });
+  return requestDatabase<AccessEvent[]>(`access_events?${params}`);
+}
+
+// Only persist a bounded set of normal browser properties. Never accept an
+// arbitrary fingerprint, request body, password, cookie or full referrer URL.
+function cleanBrowserInfo(info: unknown): Partial<BrowserInfo> | null {
+  if (!info || typeof info !== "object" || Array.isArray(info)) return null;
+  const source = info as Record<string, unknown>;
+  const cleaned: Record<string, string | number> = {};
+  for (const key of ["screenWidth", "screenHeight", "viewportWidth", "viewportHeight", "touchPoints"] as const) {
+    const value = source[key];
+    if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 16384) cleaned[key] = value;
+  }
+  if (typeof source.pixelRatio === "number" && Number.isFinite(source.pixelRatio) &&
+    source.pixelRatio > 0 && source.pixelRatio <= 16) cleaned.pixelRatio = source.pixelRatio;
+  for (const key of ["timezone", "language", "platform"] as const) {
+    const value = source[key];
+    if (typeof value === "string" && value.length <= 80) cleaned[key] = value.replace(/[\u0000-\u001f\u007f]/g, " ");
+  }
+  if (source.colorScheme === "light" || source.colorScheme === "dark") cleaned.colorScheme = source.colorScheme;
+  return Object.keys(cleaned).length ? cleaned : null;
+}
+
+function requestDetails(headers?: Headers, browserInfo?: unknown) {
+  const read = (name: string, max: number) => headers?.get(name)?.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) || null;
+  let origin: string | null = null;
+  try {
+    const referer = read("referer", 2048);
+    if (referer) {
+      const parsed = new URL(referer);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") origin = parsed.origin.slice(0, 255);
+    }
+  } catch { /* Unparseable referrers are not stored. */ }
+  let city = read("x-vercel-ip-city", 100);
+  if (city) { try { city = decodeURIComponent(city).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 100); }
+    catch { /* Keep the raw city. */ } }
+  const country = read("x-vercel-ip-country", 2)?.toUpperCase() || null;
+  return {
+    user_agent: read("user-agent", 512), accept_language: read("accept-language", 128),
+    referrer_origin: origin, country: country && /^[A-Z]{2}$/.test(country) ? country : null,
+    region: read("x-vercel-ip-country-region", 100), city,
+    geo_timezone: read("x-vercel-ip-timezone", 64), client_info: cleanBrowserInfo(browserInfo),
+  };
+}
+
+export function recordEvent(kind: EventKind, outcome: string, ip: string, path: string,
+  deviceId?: string, headers?: Headers, browserInfo?: unknown): Promise<void> {
+  return rpc<void>("api_log_request", {
     p_kind: kind, p_outcome: outcome, p_ip: ip, p_path: path, p_device: deviceId || null,
+    p_details: requestDetails(headers, browserInfo),
   });
 }

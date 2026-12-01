@@ -12,7 +12,10 @@ export default async function SiteLoginPage() {
   let authenticated = false;
   try {
     authenticated = Boolean(await siteSession());
-    if (!authenticated) await recordEvent("site_open", "login_page", clientIp(await headers()), "/login");
+    if (!authenticated) {
+      const requestHeaders = await headers();
+      await recordEvent("site_open", "login_page", clientIp(requestHeaders), "/login", undefined, requestHeaders);
+    }
   } catch {
     // A down access store must not render the protected dashboard. A public
     // login form may still appear; its POST handler will fail closed.

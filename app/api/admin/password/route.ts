@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     const body = await jsonBody(request);
     const nextPassword = body?.newPassword;
     if (!validNewPassword(nextPassword)) {
-      return jsonResult({ error: "Choose a password between 12 and 128 characters." }, 400);
+      return jsonResult({ error: "Enter a nonblank password of up to 128 characters." }, 400);
     }
     const config = await getAccessConfig();
     if (session.state === "setup" && config.admin_password_hash) return jsonResult({ error: "Sign in again." }, 409);
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
       if (!rateAllowed) return jsonResult({ error: "Too many attempts. Wait 15 minutes." }, 429);
       const current = body?.currentPassword;
       if (typeof current !== "string" || current.length > 128 || !await verifyPassword(current, config.admin_password_hash)) {
-        await recordEvent("admin_password", "denied", ip, "/admin");
+        await recordEvent("admin_password", "denied", ip, "/admin", undefined, request.headers);
         return jsonResult({ error: "Current admin password is incorrect." }, 403);
       }
       if (current === nextPassword) return jsonResult({ error: "Choose a different password." }, 400);

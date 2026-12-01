@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
   try {
     const allowed = await rpc<boolean>("api_rate_limit", { p_kind: "admin", p_ip: ip });
     if (!allowed) {
-      await recordEvent("admin_login", "rate_limited", ip, "/admin/login");
+      await recordEvent("admin_login", "rate_limited", ip, "/admin/login", undefined, request.headers);
       return jsonResult({ error: "Too many attempts. Wait 15 minutes before trying again." }, 429);
     }
     const body = await jsonBody(request);
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
         ? await verifyPassword(password, config.admin_password_hash)
         : constantTimeMatch(password, bootstrap || ""));
     if (!valid) {
-      await recordEvent("admin_login", "denied", ip, "/admin/login");
+      await recordEvent("admin_login", "denied", ip, "/admin/login", undefined, request.headers);
       return jsonResult({ error: "Invalid password." }, 403);
     }
     const token = newSessionToken();
