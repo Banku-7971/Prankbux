@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Backpack, Bell, Check, ChevronRight, Clock3,
-  Gift, Home, Info, MessageSquareText, Newspaper, PersonStanding,
+  Gift, Home, Info, Menu, MessageSquareText, Newspaper, PersonStanding,
   Repeat2, Search, Settings, SquarePen, Store, Upload, UserRound,
   Users, UsersRound, X,
 } from "lucide-react";
@@ -125,7 +125,9 @@ export default function Studio() {
   const [recent, setRecent] = useState<Player[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
+  const mobileMenuButton = useRef<HTMLButtonElement>(null);
   const usernameInput = useRef<HTMLInputElement>(null);
   const accountInput = useRef<HTMLInputElement>(null);
   const balanceInput = useRef<HTMLInputElement>(null);
@@ -184,6 +186,15 @@ export default function Studio() {
   }, []);
 
   useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setMobileNavOpen(false); mobileMenuButton.current?.focus(); }
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [mobileNavOpen]);
+
+  useEffect(() => {
     if (!dialogOpen && !settingsDialog) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -222,11 +233,14 @@ export default function Studio() {
   }, [dialogOpen, settingsDialog, stage]);
 
   function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  function closeMobileNav() { setMobileNavOpen(false); mobileMenuButton.current?.focus(); }
   function rememberFocus() {
-    if (!dialogOpen && !settingsDialog) previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (dialogOpen || settingsDialog) return;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    previousFocus.current = mobileNavOpen && active?.closest("#demo-sidebar-navigation") ? mobileMenuButton.current : active;
   }
   function openDialog(preselected: DemoAmount = "1500") {
-    rememberFocus();
+    rememberFocus(); setMobileNavOpen(false);
     lookupController.current?.abort();
     if (sendTimer.current) clearTimeout(sendTimer.current);
     setSettingsDialog(null);
@@ -235,7 +249,7 @@ export default function Studio() {
     setAmount(preselected); setStage("recipient"); setDialogOpen(true);
   }
   function openSettings(which: Exclude<SettingsDialog, null>) {
-    rememberFocus();
+    rememberFocus(); setMobileNavOpen(false);
     lookupController.current?.abort();
     setDialogOpen(false);
     if (which === "account") {
@@ -348,6 +362,7 @@ export default function Studio() {
         <a className="demo-wordmark" href="#top" aria-label="Roblox dashboard home">
           <strong className="demo-brand" aria-hidden="true">R<span className="demo-brand-o" />BLOX</strong>
         </a>
+        <button ref={mobileMenuButton} className="demo-mobile-menu" type="button" aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileNavOpen} aria-controls="demo-sidebar-navigation" onClick={() => setMobileNavOpen((open) => !open)}>{mobileNavOpen ? <X size={22} /> : <Menu size={22} />}</button>
         <nav className="demo-topnav" aria-label="Main navigation">
           <button type="button" onClick={showDemoInfo}>Charts</button>
           <button type="button" onClick={showDemoInfo}>Marketplace</button>
@@ -367,7 +382,8 @@ export default function Studio() {
         {infoOpen && <div className="demo-header-popover" role="status"><strong>Nothing here yet</strong><p>This section is not available.</p><button type="button" onClick={() => setInfoOpen(false)}>Got it</button></div>}
       </header>
 
-      <aside className="demo-sidebar" aria-label="Sidebar navigation">
+      {mobileNavOpen && <button className="demo-mobile-scrim" type="button" tabIndex={-1} aria-label="Close navigation" onClick={closeMobileNav} />}
+      <aside id="demo-sidebar-navigation" className={`demo-sidebar${mobileNavOpen ? " is-open" : ""}`} aria-label="Sidebar navigation" onClick={(event) => { if (mobileNavOpen && event.target instanceof Element && event.target.closest("button")) closeMobileNav(); }}>
         <button type="button" className="demo-sidebar-user" onClick={() => openSettings("account")} aria-label="Choose account and avatar">
           {account ? <PlayerAvatar name={account.username} src={account.avatarUrl} className="demo-sidebar-avatar" /> : <span className="demo-sidebar-user-icon"><UserRound size={19} /></span>}
           <span><strong>{account?.displayName || "Choose account"}</strong>{(!account || !account.verified) && <small>{account ? `@${account.username} · illustrated` : "Public username only"}</small>}</span>
