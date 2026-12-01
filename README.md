@@ -2,6 +2,10 @@
 
 A light, Roblox-inspired **prank gift simulator** with a dashboard and a centered send flow. Choose a pretend package or custom amount (including unlimited), find a public Roblox username, add a note, and share a link that ends with a friendly prank reveal. **It does not send Robux, process payments, or ask for account credentials.** PrankBux is a fan-made parody and is not affiliated with Roblox.
 
+## Live site
+
+[prankbux.vercel.app](https://prankbux.vercel.app/) is the public production site. Gift links created there use the same domain. The production deployment was created from the GitHub commit on Vercel; Git auto-deployments are not connected yet, so future code changes need a new deployment unless Git integration is enabled in Vercel.
+
 ## Run locally
 
 ```bash
