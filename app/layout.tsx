@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import "@fontsource-variable/montserrat";
 import "./globals.css";
 import "./studio.css";
+import "./access.css";
 
 export const metadata: Metadata = {
-  title: "Robux | Dashboard",
-  description: "An independent visual-only Robux send interface demo. No account, payment, or actual Robux transfer.",
-  robots: { index: false, follow: false },
+  title: "Private access",
+  description: "Private, password-protected site.",
+  robots: { index: false, follow: false, noarchive: true },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

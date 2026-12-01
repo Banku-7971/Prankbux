@@ -1,7 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { normalizeUsername, safeAvatarUrl, USERNAME_PATTERN } from "@/lib/players";
+import { jsonBody, jsonResult, sameOrigin, siteSession } from "@/lib/server/access";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 type RobloxUser = {
   id: number;
@@ -64,18 +66,26 @@ async function lookupPlayer(rawUsername: string) {
   }
 }
 
-export async function GET(request: Request) {
-  // Public read-only lookup also makes it possible to check avatar availability on the deployed host.
-  return lookupPlayer(new URL(request.url).searchParams.get("username") || "");
+async function checkAccess(request: NextRequest) {
+  try {
+    if (await siteSession(request)) return null;
+    return jsonResult({ error: "Sign in to use the private site." }, 401);
+  } catch {
+    return jsonResult({ error: "Access is temporarily unavailable." }, 503);
+  }
 }
 
-export async function POST(request: Request) {
-  try {
-    const body: unknown = await request.json();
-    const username = typeof body === "object" && body !== null && "username" in body && typeof body.username === "string"
-      ? body.username : "";
-    return lookupPlayer(username);
-  } catch {
-    return NextResponse.json({ error: "Enter a valid Roblox username." }, { status: 400 });
-  }
+export async function GET(request: NextRequest) {
+  const denied = await checkAccess(request);
+  if (denied) return denied;
+  return lookupPlayer(request.nextUrl.searchParams.get("username") || "");
+}
+
+export async function POST(request: NextRequest) {
+  if (!sameOrigin(request)) return jsonResult({ error: "Invalid request." }, 403);
+  const denied = await checkAccess(request);
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if (!body || typeof body.username !== "string") return jsonResult({ error: "Enter a valid Roblox username." }, 400);
+  return lookupPlayer(body.username);
 }

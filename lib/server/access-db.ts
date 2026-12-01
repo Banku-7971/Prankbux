@@ -1,0 +1,95 @@
+import "server-only";
+
+// The service-role key must exist ONLY in Vercel's server-side environment.
+// PostgREST RPCs enforce slot limits atomically inside Postgres transactions.
+const TIMEOUT_MS = 7000;
+
+export type AccessConfig = {
+  admin_password_hash: string | null;
+  site_password_hash: string | null;
+  site_version: string;
+  max_devices: number;
+};
+
+export type AccessDevice = {
+  id: string;
+  created_at: string;
+  last_seen_at: string;
+};
+
+export type AccessEvent = {
+  id: number;
+  occurred_at: string;
+  kind: string;
+  outcome: string;
+  ip: string | null;
+  path: string;
+  device_id: string | null;
+};
+
+type EventKind = "site_open" | "admin_open" | "site_login" | "admin_login" |
+  "site_password" | "admin_password" | "limit" | "revoke";
+
+async function requestDatabase<T>(path: string, body?: Record<string, unknown>): Promise<T> {
+  const base = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) throw new Error("Access store is not configured");
+  const parsed = new URL(base);
+  const localTest = !process.env.VERCEL && parsed.protocol === "http:" &&
+    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+  if (parsed.protocol !== "https:" && !localTest) throw new Error("Access store must use HTTPS");
+  const response = await fetch(`${base.replace(/\/$/, "")}/rest/v1/${path}`, {
+    method: body ? "POST" : "GET",
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      Accept: "application/json",
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    cache: "no-store",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    // Never log a URL containing a token, a request body, or the service key.
+    throw new Error(`Access store request failed (${response.status})`);
+  }
+  const text = await response.text();
+  return (text ? JSON.parse(text) : null) as T;
+}
+
+export function rpc<T>(name: string, params: Record<string, unknown>): Promise<T> {
+  if (!/^api_[a-z_]+$/.test(name)) throw new Error("Invalid access operation");
+  return requestDatabase<T>(`rpc/${name}`, params);
+}
+
+export async function getAccessConfig(): Promise<AccessConfig> {
+  const rows = await requestDatabase<AccessConfig[]>(
+    "access_config?select=admin_password_hash,site_password_hash,site_version,max_devices&id=eq.1",
+  );
+  if (!Array.isArray(rows) || rows.length !== 1) throw new Error("Access settings unavailable");
+  return rows[0];
+}
+
+export function getActiveDevices(version: string): Promise<AccessDevice[]> {
+  const params = new URLSearchParams({
+    select: "id,created_at,last_seen_at", site_version: `eq.${version}`,
+    revoked_at: "is.null", order: "created_at.asc", limit: "1000",
+  });
+  return requestDatabase<AccessDevice[]>(`access_devices?${params}`);
+}
+
+export function getRecentEvents(): Promise<AccessEvent[]> {
+  const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+  const params = new URLSearchParams({
+    select: "id,occurred_at,kind,outcome,ip,path,device_id",
+    occurred_at: `gte.${cutoff}`, order: "occurred_at.desc", limit: "100",
+  });
+  return requestDatabase<AccessEvent[]>(`access_events?${params}`);
+}
+
+export function recordEvent(kind: EventKind, outcome: string, ip: string, path: string, deviceId?: string): Promise<void> {
+  return rpc<void>("api_log_event", {
+    p_kind: kind, p_outcome: outcome, p_ip: ip, p_path: path, p_device: deviceId || null,
+  });
+}

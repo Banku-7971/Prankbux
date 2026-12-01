@@ -154,6 +154,28 @@ export default function Studio() {
   }, [balance, storageReady]);
 
   useEffect(() => {
+    // Re-check revocation on return and while the dashboard stays open. A
+    // valid check also renews the cookie so returning browsers keep their slot.
+    let active = true;
+    let pending = false;
+    const checkAccess = async () => {
+      if (!active || pending) return;
+      pending = true;
+      try {
+        const response = await fetch("/api/auth/site/status", { credentials: "same-origin", cache: "no-store" });
+        if (active && !response.ok) window.location.replace("/login");
+      } catch {
+        if (active) window.location.replace("/login");
+      } finally { pending = false; }
+    };
+    void checkAccess();
+    const interval = window.setInterval(() => { if (document.visibilityState === "visible") void checkAccess(); }, 5 * 60 * 1000);
+    const onVisibility = () => { if (document.visibilityState === "visible") void checkAccess(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { active = false; window.clearInterval(interval); document.removeEventListener("visibilitychange", onVisibility); };
+  }, []);
+
+  useEffect(() => {
     if (!dialogOpen && !settingsDialog) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
