@@ -1,6 +1,6 @@
 # Prankbux — private visual demo
 
-An independent, **visual-only Robux send demo** inspired by the supplied dashboard screenshots. The footer identifies it as unofficial, and the send dialog and final confirmation say the transfer is simulated. **No real Robux or money moves; the site never asks for a Roblox password or payment information.**
+An independent, **visual-only Robux send demo** inspired by the supplied dashboard screenshots. The footer identifies it as unofficial and explains that the balance and “Sent” screen are simulated; repeated warnings no longer interrupt the send flow. **No real Robux or money moves; the site never asks for a Roblox password or payment information.**
 
 ## Private access
 
@@ -14,10 +14,10 @@ An independent, **visual-only Robux send demo** inspired by the supplied dashboa
 
 ## Demo behavior
 
-- Enter a public Roblox username for a demo profile or recipient. After site sign-in, the server requests their public profile and avatar thumbnail from Roblox's public APIs; if lookup is unavailable, the UI labels an illustrated, unverified preview. No Roblox sign-in is involved.
+- Enter a public Roblox username for a profile or recipient. After site sign-in, the server requests their public profile and avatar thumbnail from Roblox's public APIs; if lookup is unavailable, the UI labels an unverified illustrated avatar. No Roblox sign-in is involved.
 - Click the displayed balance to set any **demo** amount from 0 to 999,999,999. It is stored only in the browser; numeric demo sends subtract from it. Unlimited has no numeric deduction.
 - The dollar figures reproduce the reference screenshot's **mock prices**. They are not real offers or checkout links; clicking one opens the visual send preview.
-- Recent recipients, selected profile, and demo balance are stored locally in the browser. The final confirmation explicitly says no real Robux were sent.
+- Recent activity, selected profile, and the displayed balance are stored locally in the browser. The final “Sent” screen contains no repeated simulation warning; the footer remains the disclosure that no real Robux are sent.
 
 ## Setup and hosting
 

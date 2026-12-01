@@ -60,7 +60,7 @@ async function lookupPlayer(rawUsername: string) {
     });
   } catch {
     return NextResponse.json(
-      { error: "Live player lookup is unavailable right now. An illustrated demo preview is still available." },
+      { error: "Live player lookup is unavailable right now. An illustrated avatar can be used instead." },
       { status: 503 },
     );
   }

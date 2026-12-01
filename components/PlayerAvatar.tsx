@@ -28,7 +28,7 @@ export default function PlayerAvatar({ name, src, className = "" }: PlayerAvatar
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={`${name}'s Roblox avatar`} onError={() => setImageFailed(true)} />
       ) : (
-        <svg viewBox="0 0 120 120" role="img" aria-label={`Illustrated preview avatar for ${name}`}>
+        <svg viewBox="0 0 120 120" role="img" aria-label={`Illustrated avatar for ${name}`}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor={background} />
