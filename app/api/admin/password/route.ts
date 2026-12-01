@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminSession, clientIp, constantTimeMatch, hashPassword, jsonBody, jsonResult, sameOrigin, validNewPassword, verifyPassword } from "@/lib/server/access";
-import { getAccessConfig, recordEvent, rpc } from "@/lib/server/access-db";
+import { getAccessConfig, getVisitorCredentials, recordEvent, rpc } from "@/lib/server/access-db";
 
 export const runtime = "nodejs";
 
@@ -30,8 +30,15 @@ export async function POST(request: NextRequest) {
       constantTimeMatch(nextPassword, process.env.ADMIN_BOOTSTRAP_PASSWORD)) {
       return jsonResult({ error: "Replace the temporary code with a different password." }, 400);
     }
+    const visitorHashes = await getVisitorCredentials(true);
+    // The legacy hash is also checked until every installation has migrated.
     if (config.site_password_hash && await verifyPassword(nextPassword, config.site_password_hash)) {
-      return jsonResult({ error: "Use a different password from the visitor password." }, 400);
+      return jsonResult({ error: "Use a different password from every visitor password." }, 400);
+    }
+    for (const entry of visitorHashes) {
+      if (await verifyPassword(nextPassword, entry.password_hash)) {
+        return jsonResult({ error: "Use a different password from every visitor password." }, 400);
+      }
     }
     const updated = await rpc<boolean>("api_set_admin_password", {
       p_session_hash: session.tokenHash, p_previous_hash: config.admin_password_hash,

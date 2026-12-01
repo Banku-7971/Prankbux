@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import AdminPanel from "@/components/AdminPanel";
 import { adminSession, clientIp } from "@/lib/server/access";
-import { getAccessConfig, getActiveDevices, getRecentEvents, recordEvent } from "@/lib/server/access-db";
+import { getAccessConfig, getActiveDevices, getRecentEvents, getVisitorPasswords, recordEvent } from "@/lib/server/access-db";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Access control | Owner" };
@@ -17,7 +17,10 @@ export default async function AdminPage() {
   }
   await recordEvent("admin_open", "allowed", clientIp(await headers()), "/admin");
   const config = await getAccessConfig();
-  const [devices, events] = await Promise.all([getActiveDevices(config.site_version), getRecentEvents()]);
-  return <AdminPanel configured={Boolean(config.site_password_hash)} maxDevices={config.max_devices}
+  const [passwords, devices, events] = await Promise.all([
+    getVisitorPasswords(), getActiveDevices(config.site_version), getRecentEvents(),
+  ]);
+  // The client gets only labels, limits and IDs. Password hashes stay server-side.
+  return <AdminPanel passwords={passwords} maxDevices={config.max_devices}
     devices={devices} events={events} />;
 }

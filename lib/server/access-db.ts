@@ -13,8 +13,23 @@ export type AccessConfig = {
 
 export type AccessDevice = {
   id: string;
+  password_id: string | null;
   created_at: string;
   last_seen_at: string;
+};
+
+export type AccessPassword = {
+  id: string;
+  label: string;
+  max_devices: number | null; // null = unlimited, still subject to the site-wide cap.
+  created_at: string;
+  disabled_at: string | null;
+};
+
+// Never pass this server-only hash to a Client Component.
+export type VisitorCredential = {
+  id: string;
+  password_hash: string;
 };
 
 export type AccessEvent = {
@@ -59,7 +74,7 @@ async function requestDatabase<T>(path: string, body?: Record<string, unknown>):
 }
 
 export function rpc<T>(name: string, params: Record<string, unknown>): Promise<T> {
-  if (!/^api_[a-z_]+$/.test(name)) throw new Error("Invalid access operation");
+  if (!/^api_[a-z0-9_]+$/.test(name)) throw new Error("Invalid access operation");
   return requestDatabase<T>(`rpc/${name}`, params);
 }
 
@@ -73,10 +88,25 @@ export async function getAccessConfig(): Promise<AccessConfig> {
 
 export function getActiveDevices(version: string): Promise<AccessDevice[]> {
   const params = new URLSearchParams({
-    select: "id,created_at,last_seen_at", site_version: `eq.${version}`,
+    select: "id,password_id,created_at,last_seen_at", site_version: `eq.${version}`,
     revoked_at: "is.null", order: "created_at.asc", limit: "1000",
   });
   return requestDatabase<AccessDevice[]>(`access_devices?${params}`);
+}
+
+export function getVisitorPasswords(): Promise<AccessPassword[]> {
+  const params = new URLSearchParams({
+    select: "id,label,max_devices,created_at,disabled_at", order: "created_at.asc", limit: "1000",
+  });
+  return requestDatabase<AccessPassword[]>(`visitor_passwords?${params}`);
+}
+
+export function getVisitorCredentials(includeDisabled = false): Promise<VisitorCredential[]> {
+  const params = new URLSearchParams({
+    select: "id,password_hash", order: "created_at.asc", limit: "1000",
+  });
+  if (!includeDisabled) params.set("disabled_at", "is.null");
+  return requestDatabase<VisitorCredential[]>(`visitor_passwords?${params}`);
 }
 
 export function getRecentEvents(): Promise<AccessEvent[]> {

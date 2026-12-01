@@ -9,13 +9,13 @@ const COPY = {
   site: {
     eyebrow: "PRIVATE ACCESS",
     title: "This page is locked.",
-    description: "Enter the access password provided by the owner. A browser keeps its access slot until the owner revokes it or resets the password.",
+    description: "Enter a visitor password provided by the owner. Your browser keeps its slot until the owner revokes that browser, even if the password is disabled for new visitors.",
     button: "Unlock site",
   },
   admin: {
     eyebrow: "OWNER ACCESS",
     title: "Owner sign in.",
-    description: "Manage the site password, allowed browsers, and recent IP activity. The first sign-in uses the one-time setup code.",
+    description: "Manage visitor passwords, browser limits, and recent IP activity. The first sign-in uses the one-time setup code.",
     button: "Continue to admin",
   },
   setup: {
