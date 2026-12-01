@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { normalizeUsername, safeAvatarUrl, USERNAME_PATTERN } from "@/lib/gifts";
+import { normalizeUsername, safeAvatarUrl, USERNAME_PATTERN } from "@/lib/players";
 
 export const runtime = "nodejs";
 
@@ -8,29 +8,11 @@ type RobloxUser = {
   name: string;
   displayName: string;
 };
+type RobloxLookupResponse = { data?: RobloxUser[] };
+type RobloxThumbnailResponse = { data?: { imageUrl?: string | null }[] };
 
-type RobloxLookupResponse = {
-  data?: RobloxUser[];
-};
-
-type RobloxThumbnailResponse = {
-  data?: { imageUrl?: string | null }[];
-};
-
-export async function POST(request: Request) {
-  let username: string;
-
-  try {
-    const body: unknown = await request.json();
-    username = normalizeUsername(
-      typeof body === "object" && body !== null && "username" in body && typeof body.username === "string"
-        ? body.username
-        : "",
-    );
-  } catch {
-    return NextResponse.json({ error: "Enter a valid Roblox username." }, { status: 400 });
-  }
-
+async function lookupPlayer(rawUsername: string) {
+  const username = normalizeUsername(rawUsername);
   if (!USERNAME_PATTERN.test(username)) {
     return NextResponse.json(
       { error: "Usernames must be 3–20 characters and contain only letters, numbers, or underscores." },
@@ -39,7 +21,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    // Only public usernames and avatar thumbnails are requested. No login or private data.
+    // This only reads Roblox's public profile and thumbnail APIs. It never logs in.
     const lookupResponse = await fetch("https://users.roblox.com/v1/usernames/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -47,12 +29,9 @@ export async function POST(request: Request) {
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
-
     if (!lookupResponse.ok) throw new Error(`Roblox lookup returned ${lookupResponse.status}`);
-
     const lookup = (await lookupResponse.json()) as RobloxLookupResponse;
     const player = lookup.data?.[0];
-
     if (!player || !Number.isSafeInteger(player.id)) {
       return NextResponse.json({ error: "We couldn't find that Roblox username. Check the spelling." }, { status: 404 });
     }
@@ -68,7 +47,7 @@ export async function POST(request: Request) {
         avatarUrl = safeAvatarUrl(thumbnail.data?.[0]?.imageUrl);
       }
     } catch {
-      // A real player can still be shown if the separate thumbnail service is unavailable.
+      // A real player can still be shown when thumbnails are temporarily unavailable.
     }
 
     return NextResponse.json({
@@ -79,8 +58,24 @@ export async function POST(request: Request) {
     });
   } catch {
     return NextResponse.json(
-      { error: "Live player lookup is unavailable right now. You can still make a preview gift." },
+      { error: "Live player lookup is unavailable right now. An illustrated demo preview is still available." },
       { status: 503 },
     );
+  }
+}
+
+export async function GET(request: Request) {
+  // Public read-only lookup also makes it possible to check avatar availability on the deployed host.
+  return lookupPlayer(new URL(request.url).searchParams.get("username") || "");
+}
+
+export async function POST(request: Request) {
+  try {
+    const body: unknown = await request.json();
+    const username = typeof body === "object" && body !== null && "username" in body && typeof body.username === "string"
+      ? body.username : "";
+    return lookupPlayer(username);
+  } catch {
+    return NextResponse.json({ error: "Enter a valid Roblox username." }, { status: 400 });
   }
 }

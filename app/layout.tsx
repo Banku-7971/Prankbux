@@ -5,8 +5,8 @@ import "./globals.css";
 import "./studio.css";
 
 export const metadata: Metadata = {
-  title: "PrankBux — Make a little surprise",
-  description: "Make a playful, shareable Roblox-inspired gift reveal for a friend. No real Robux, just good laughs.",
+  title: "Robux Send — Unofficial Visual Demo",
+  description: "An independent visual-only Robux send interface demo. No account, payment, or actual Robux transfer.",
   robots: { index: false, follow: false },
 };
 
