@@ -1,6 +1,6 @@
 # Robux sending visual demo
 
-An independent, **visual-only Robux sending demo**. The light dashboard, sidebar navigation, right-aligned package buttons, and centered send dialog are inspired by the supplied screen layout. The top bar uses a text reference to Roblox with a visible **UNOFFICIAL DEMO** label; it is not an official Roblox service. **No real Robux, money, or account data is transferred.**
+An independent, **visual-only Robux sending demo**. The light dashboard, sidebar navigation, right-aligned package buttons, and centered send dialog are inspired by the supplied screen layout. The page's bottom footer identifies it as unofficial; the send dialog and final confirmation say the transfer is simulated. **No real Robux or money is transferred, and no credentials are collected.**
 
 ## What it does
 
@@ -13,6 +13,10 @@ An independent, **visual-only Robux sending demo**. The light dashboard, sidebar
 ## Robux icon
 
 `public/robux.svg` is a Robux vector asset reproduced in [this UI asset collection](https://github.com/grim-technologies-arch/ui-figma-roblox/blob/main/assets/ui-resources/files/Icons/75-download_url2-RobuxIcon.svg); the Robux symbol belongs to Roblox Corporation. [Roblox's Robux icon usage guidelines](https://devforum.roblox.com/t/theres-a-new-robux-icon/391639) discuss flat icon sizing and color. Its inclusion here is only for an explicitly unofficial interface mockup and does not imply endorsement.
+
+## Typography
+
+The interface self-hosts [Montserrat](https://github.com/JulietaUla/Montserrat), an open-licensed font [Roblox recommends](https://devforum.roblox.com/t/introducing-builder-font-deprecating-gotham-and-arial/2868222) as a similar Gotham replacement. We do not redistribute Roblox's Builder Sans: [its license](https://create.roblox.com/docs/resources/builder-font-license) covers Roblox-platform UGC and related promotions, not this independent off-platform website.
 
 ## Run locally
 
@@ -29,4 +33,4 @@ Deploy the Next.js application to a public host such as Vercel. Git integration 
 
 ## Safety and privacy
 
-The page never asks for a Roblox password or payment information. The profile lookup uses only public usernames and avatars. The design labels the entire experience as a visual demo, and the confirmation makes clear that nothing was sent.
+The page never asks for a Roblox password or payment information. Public usernames are sent to Roblox's public profile and thumbnail APIs to show public avatars. A compact footer identifies the site as an independent visual demo, while the send dialog and its confirmation make clear that no Robux were sent.

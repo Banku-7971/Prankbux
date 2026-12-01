@@ -1,13 +1,12 @@
-/* Independent visual demo. The Roblox wordmark and Robux asset are identified as unofficial. */
+/* Reference-inspired styling; the complete independent-demo disclosure sits in the page footer. */
 .demo-shell { --demo-ink: #191a1f; --demo-muted: #7b7d85; --demo-border: #e9eaed; --demo-blue: #315cf4; --demo-sidebar-width: 252px; min-height: 100vh; background: #fff; color: var(--demo-ink); }
 .demo-shell button { color: inherit; }
 .robux-icon { display: inline-block; flex: none; width: 21px; height: 21px; background: currentColor; vertical-align: middle; -webkit-mask: url("/robux.svg") center / contain no-repeat; mask: url("/robux.svg") center / contain no-repeat; }
 
 /* Top bar and side rail */
 .demo-topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; height: 56px; border-bottom: 1px solid #e6e7ea; background: rgba(255,255,255,.98); box-shadow: 0 1px 6px rgba(30,32,42,.03); }
-.demo-wordmark { display: flex; align-items: center; flex: none; width: var(--demo-sidebar-width); height: 100%; gap: 7px; padding: 0 16px; white-space: nowrap; border-right: 1px solid #ececef; }
-.demo-wordmark strong { font-family: "Space Grotesk Variable", sans-serif; font-size: 25px; font-weight: 900; letter-spacing: -.09em; }
-.wordmark-badge { align-self: center; padding: 4px 5px; border-radius: 3px; background: #eef1fb; color: #4661ae; font-size: 7px; font-weight: 850; letter-spacing: .035em; }
+.demo-wordmark { display: flex; align-items: center; flex: none; width: var(--demo-sidebar-width); height: 100%; padding: 0 16px; white-space: nowrap; border-right: 1px solid #ececef; }
+.demo-wordmark strong { font-family: "Montserrat Variable", sans-serif; font-size: 29px; font-weight: 900; letter-spacing: -.045em; }
 .demo-topnav { height: 100%; display: flex; align-items: stretch; gap: 5px; padding-left: 22px; }
 .demo-topnav button { position: relative; padding: 0 16px; border: 0; background: none; color: #3b3d43; font-size: 12px; font-weight: 680; }
 .demo-topnav button:hover, .demo-topnav button.selected { color: #12141a; }
@@ -44,45 +43,36 @@
 .demo-side-links button.active { background: #edf1fd; color: #3159d9 !important; }
 .demo-side-links button > svg, .demo-side-links button > .robux-icon { flex: none; width: 19px; height: 19px; color: #60636b; }
 .demo-side-links button.active > .robux-icon { color: #3159d9; }
-.demo-side-new { margin-left: auto; padding: 4px 5px; border-radius: 4px; color: #4866c1; background: #e7ecff; font-size: 8px; font-weight: 850; }
-.demo-sidebar-spacer { flex: 1; min-height: 30px; }
-.demo-sidebar-message { display: grid; gap: 8px; padding: 15px 13px; margin: 0 3px 18px; border: 1px solid #e3e7f0; border-radius: 9px; background: #f7f8fb; }
-.demo-sidebar-message svg { color: #536fc8; }
-.demo-sidebar-message strong { font-size: 11px; }
-.demo-sidebar-message p { color: #777e8c; font-size: 10px; line-height: 1.55; margin: 0; }
-.demo-sidebar-footer { padding: 0 9px; color: #a0a4af; font-size: 9px; font-weight: 750; letter-spacing: .06em; }
+.demo-sidebar-promo { display: grid; gap: 9px; margin: 19px 3px 0; padding: 14px 13px; border: 1px solid #e3e6ee; border-radius: 9px; background: #f7f8fa; }
+.demo-sidebar-promo .robux-icon { width: 18px; height: 18px; color: #656b78; }
+.demo-sidebar-promo p { margin: 0; color: #414650; font-size: 10px; line-height: 1.55; }
+.demo-sidebar-promo button { width: fit-content; padding: 0; border: 0; background: none; color: #515c75; font-size: 10px; text-decoration: underline; text-underline-offset: 2px; }
+.demo-sidebar-promo button:hover { color: #315cf4; }
 
 /* A restrained recreation of the reference page's spacing and right-hand actions. */
 .demo-main { position: relative; min-height: calc(100vh - 56px); margin-left: var(--demo-sidebar-width); padding: 0 38px 35px; isolation: isolate; }
 .demo-main::before { content: ""; position: absolute; z-index: -1; width: min(760px, 80%); height: 360px; top: 0; left: 50%; transform: translateX(-50%); opacity: .6; pointer-events: none; background-image: linear-gradient(#f3f4f6 1px, transparent 1px), linear-gradient(90deg, #f3f4f6 1px, transparent 1px); background-size: 33px 33px; mask-image: radial-gradient(ellipse at 50% 0, #000, transparent 68%); }
-.demo-main-top { display: flex; align-items: center; justify-content: space-between; max-width: 1220px; min-height: 72px; margin: 0 auto; }
-.demo-path { display: flex; align-items: center; gap: 7px; color: #989aa3; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
-.demo-path svg { color: #b8bbc2; }
+.demo-main-top { display: flex; align-items: center; justify-content: flex-end; max-width: 1220px; min-height: 72px; margin: 0 auto; }
 .demo-balance { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border: 1px solid #ececf0; border-radius: 26px; background: #f7f7f8; }
 .demo-balance-value { display: flex; align-items: center; gap: 7px; min-height: 31px; padding: 0; border: 0; background: none; }
 .demo-balance-value:hover strong { color: #315cf4; }
-.demo-balance-label { color: #81858f; font-size: 9px; font-weight: 850; letter-spacing: .08em; }
 .demo-balance-value > .robux-icon { width: 20px; height: 20px; }
-.demo-balance strong { font-family: "Space Grotesk Variable", sans-serif; font-size: 19px; line-height: 1; letter-spacing: -.03em; }
+.demo-balance strong { font-family: "Montserrat Variable", sans-serif; font-size: 19px; line-height: 1; letter-spacing: -.03em; }
 .demo-balance-send { display: flex; align-items: center; justify-content: center; gap: 6px; height: 31px; padding: 0 11px; margin-left: 5px; border: 0; border-radius: 19px; background: #e6e6e9; color: #34363b; font-size: 11px; font-weight: 750; }
 .demo-balance-send:hover { background: #d8e0ff; color: #2854dc; }
-.demo-intro { text-align: center; margin: 25px auto 0; }
-.demo-eyebrow { display: inline-block; color: #6f7caa; font-size: 10px; font-weight: 850; letter-spacing: .16em; }
-.demo-intro h1 { margin: 15px auto 11px; font-family: "Space Grotesk Variable", sans-serif; font-size: clamp(46px, 4.1vw, 56px); font-weight: 750; line-height: 1.04; letter-spacing: -.06em; }
-.demo-intro p { margin: 0 auto; color: #777b84; font-size: 12px; line-height: 1.6; }
+.demo-intro { text-align: center; margin: 55px auto 0; }
+.demo-intro h1 { margin: 0; font-family: "Montserrat Variable", sans-serif; font-size: clamp(44px, 4vw, 55px); font-weight: 750; line-height: 1.08; letter-spacing: -.045em; }
 .demo-packages, .demo-activity { width: min(100%, 720px); margin-left: auto; margin-right: auto; scroll-margin-top: 78px; }
-.demo-packages { margin-top: 45px; }
+.demo-packages { margin-top: 57px; }
 .demo-section-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 13px; }
-.demo-section-title h2 { margin: 0 0 5px; font-family: "Space Grotesk Variable", sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -.038em; }
-.demo-section-title p { margin: 0; color: #878b94; font-size: 11px; }
-.demo-section-indicator { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 5px; background: #eef1f9; color: #65739f; font-size: 9px; font-weight: 850; letter-spacing: .06em; white-space: nowrap; }
-.demo-section-indicator > span { width: 6px; height: 6px; border-radius: 50%; background: #5573dd; }
+.demo-section-title h2 { margin: 0; font-family: "Montserrat Variable", sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -.035em; }
+.demo-section-title p { margin: 6px 0 0; color: #878b94; font-size: 11px; }
 .demo-package-list { overflow: hidden; padding: 6px 12px; border: 1px solid #eeeef0; border-radius: 12px; background: #f8f8f9; }
 .demo-package-row { display: grid; align-items: center; grid-template-columns: minmax(230px, 1fr) 1fr 174px; gap: 13px; min-height: 55px; padding: 4px 0 4px 9px; }
 .demo-package-row + .demo-package-row { border-top: 1px solid #ededf0; }
 .demo-package-amount { display: flex; align-items: center; min-width: 0; gap: 6px; }
 .demo-package-amount > .robux-icon { width: 24px; height: 24px; }
-.demo-package-amount strong { font-family: "Space Grotesk Variable", sans-serif; font-size: 23px; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+.demo-package-amount strong { font-family: "Montserrat Variable", sans-serif; font-size: 23px; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
 .demo-package-previous { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; color: #999ca5; font-size: 12px; font-weight: 700; text-decoration: line-through; white-space: nowrap; }
 .demo-package-previous .robux-icon { width: 16px; height: 16px; color: #a5a7af; }
 .demo-package-bonus { width: fit-content; padding: 6px 8px; border-radius: 12px; background: #ececf0; color: #676a73; font-size: 9px; font-weight: 800; white-space: nowrap; }
@@ -90,8 +80,6 @@
 .demo-package-button:hover { background: #d5dcfc; color: #2851dd; }
 .demo-package-button.featured { background: #315cf4; color: #fff; box-shadow: 0 2px 6px rgba(49,92,244,.15); }
 .demo-package-button.featured:hover { background: #254dd5; }
-.demo-package-caption { display: flex; align-items: flex-start; gap: 7px; margin: 13px 0 0; color: #8c919d; font-size: 10px; line-height: 1.5; }
-.demo-package-caption svg { flex: none; color: #7182b8; }
 .demo-activity { margin-top: 60px; }
 .demo-activity-count { padding: 7px 9px; border-radius: 5px; background: #f1f2f4; color: #757982; font-size: 9px; font-weight: 800; }
 .demo-activity-list, .demo-activity-empty { border: 1px solid #e9eaee; border-radius: 9px; background: #fbfbfc; }
@@ -106,11 +94,9 @@
 .demo-activity-row > span:last-child { display: flex; align-items: center; color: #6f7794; font-size: 10px; font-weight: 700; }
 .demo-activity-empty { display: flex; align-items: center; gap: 10px; min-height: 74px; padding: 15px; color: #888c96; font-size: 11px; }
 .demo-activity-empty svg { color: #6479c9; flex: none; }
-.demo-about { display: flex; align-items: flex-start; gap: 13px; width: min(100%, 740px); padding: 18px; margin: 47px auto 0; border: 1px solid #e3e8f3; border-radius: 10px; background: #f5f7fc; scroll-margin-top: 78px; }
-.demo-about-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: #4d67c4; background: #e9eeff; }
-.demo-about strong { font-size: 12px; }
-.demo-about p { color: #6f7788; font-size: 11px; line-height: 1.6; margin: 6px 0 0; }
-.demo-footer { display: flex; justify-content: space-between; gap: 14px; max-width: 1220px; padding-top: 15px; margin: 55px auto 0; border-top: 1px solid #eaeaed; color: #91959f; font-size: 10px; }
+.demo-disclosure { width: min(100%, 720px); padding: 18px 0 4px; margin: 58px auto 0; border-top: 1px solid #e9eaed; color: #838892; font-size: 10px; line-height: 1.6; scroll-margin-top: 78px; }
+.demo-disclosure strong { display: block; margin-bottom: 5px; color: #747983; font-size: 9px; font-weight: 750; letter-spacing: .075em; }
+.demo-disclosure p { margin: 0; }
 
 /* The modal follows the screenshot's compact white card, dimmer and blue actions. */
 .demo-overlay { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(22,24,28,.49); }
@@ -119,7 +105,7 @@
 .demo-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 57px; padding: 0 19px; }
 .demo-dialog-title { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .demo-dialog-title > .robux-icon { width: 20px; height: 20px; color: #3e4249; }
-.demo-dialog-title strong { font-family: "Space Grotesk Variable", sans-serif; font-size: 15px; letter-spacing: -.02em; }
+.demo-dialog-title strong { font-family: "Montserrat Variable", sans-serif; font-size: 15px; letter-spacing: -.02em; }
 .demo-dialog-title > span:last-child { padding: 4px 5px; border-radius: 4px; background: #ebefff; color: #4363ce; font-size: 8px; font-weight: 850; letter-spacing: .06em; }
 .demo-dialog-tools { display: flex; align-items: center; gap: 12px; }
 .demo-dialog-tools > span { display: inline-flex; align-items: center; gap: 4px; color: #4c4f58; font-size: 11px; font-weight: 760; white-space: nowrap; }
@@ -171,7 +157,7 @@
 .demo-recipient-center > span { color: #828792; font-size: 10px; margin-top: 3px; }
 .demo-amount-control { display: flex; align-items: center; justify-content: center; gap: 7px; height: 63px; }
 .demo-amount-control .robux-icon { width: 32px; height: 32px; }
-.demo-amount-control input { width: min(240px, calc(100% - 40px)); padding: 0; border: 0; outline: 0; color: #17191e; background: transparent; font-family: "Space Grotesk Variable", sans-serif; font-size: clamp(31px, 8vw, 45px); font-weight: 720; letter-spacing: -.06em; text-align: center; }
+.demo-amount-control input { width: min(240px, calc(100% - 40px)); padding: 0; border: 0; outline: 0; color: #17191e; background: transparent; font-family: "Montserrat Variable", sans-serif; font-size: clamp(31px, 8vw, 45px); font-weight: 720; letter-spacing: -.06em; text-align: center; }
 .demo-amount-control input::placeholder { color: #adb1b9; }
 .demo-presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 12px 0 19px; }
 .demo-presets button { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 35px; border: 1px solid #e8e8ed; border-radius: 7px; background: #f5f5f7; color: #53565f; font-size: 10px; font-weight: 740; }
@@ -182,12 +168,12 @@
 .demo-state-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 224px; padding: 30px 20px 42px; text-align: center; }
 .demo-spinner { width: 42px; height: 42px; border: 3px solid #e7e9ef; border-top-color: #315cf4; border-radius: 50%; animation: demo-spin .8s linear infinite; }
 @keyframes demo-spin { to { transform: rotate(360deg); } }
-.demo-state-stage h2 { margin: 17px 0 3px; font-family: "Space Grotesk Variable", sans-serif; font-size: 15px; }
+.demo-state-stage h2 { margin: 17px 0 3px; font-family: "Montserrat Variable", sans-serif; font-size: 15px; }
 .demo-state-stage p { color: #848a95; font-size: 11px; }
 .demo-sent-stage { display: flex; flex-direction: column; align-items: center; padding: 18px 20px 19px; text-align: center; }
 .demo-sent-check { display: grid; place-items: center; width: 55px; height: 55px; margin: 8px 0 12px; border: 3px solid #272a31; border-radius: 50%; }
 .demo-sent-tag { color: #6375b3; font-size: 9px; font-weight: 850; letter-spacing: .11em; }
-.demo-sent-stage h2 { margin: 5px 0 7px; font-family: "Space Grotesk Variable", sans-serif; font-size: 23px; letter-spacing: -.04em; }
+.demo-sent-stage h2 { margin: 5px 0 7px; font-family: "Montserrat Variable", sans-serif; font-size: 23px; letter-spacing: -.04em; }
 .demo-sent-stage > p { color: #60656e; font-size: 11px; line-height: 1.4; margin: 0; }
 .demo-sent-stage > p strong { color: #292d35; }
 .demo-sent-notice { display: flex; align-items: flex-start; gap: 7px; width: 100%; padding: 9px 10px; margin: 18px 0 15px; border: 1px solid #dfe7f9; border-radius: 7px; background: #f1f4fd; color: #4d638f; font-size: 10px; line-height: 1.45; text-align: left; }
@@ -210,7 +196,7 @@
 .demo-balance-input { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 14px; border: 1px solid #dfe4ee; border-radius: 8px; background: #fafbfe; }
 .demo-balance-input:focus-within { border-color: #597cf2; box-shadow: 0 0 0 3px rgba(59,93,218,.1); }
 .demo-balance-input .robux-icon { width: 26px; height: 26px; }
-.demo-balance-input input { width: 100%; min-width: 0; border: 0; outline: 0; background: none; color: #22252d; font-family: "Space Grotesk Variable", sans-serif; font-size: 27px; font-weight: 730; }
+.demo-balance-input input { width: 100%; min-width: 0; border: 0; outline: 0; background: none; color: #22252d; font-family: "Montserrat Variable", sans-serif; font-size: 27px; font-weight: 730; }
 .demo-preset-label { margin: 20px 0 9px; }
 .demo-balance-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .demo-balance-presets button { min-width: 0; min-height: 34px; padding: 0 4px; border: 1px solid #e2e4ea; border-radius: 6px; background: #f6f6f8; color: #505763; font-size: 10px; font-weight: 730; }
@@ -218,7 +204,6 @@
 
 @media (max-width: 1200px) {
   .demo-shell { --demo-sidebar-width: 218px; }
-  .wordmark-badge { display: none; }
   .demo-topnav { padding-left: 10px; gap: 0; }
   .demo-topnav button { padding: 0 10px; }
   .demo-header-search { margin-left: 10px; }
@@ -237,22 +222,19 @@
 }
 @media (max-width: 600px) {
   .demo-topbar { height: 54px; }
-  .demo-wordmark { gap: 7px; padding-left: 14px; }
-  .demo-wordmark strong { font-size: 21px; }
+  .demo-wordmark { padding-left: 14px; }
+  .demo-wordmark strong { font-size: 23px; }
   .demo-header-search { width: 34px; height: 34px; justify-content: center; padding: 0; margin-left: auto; }
   .demo-header-search span, .demo-header-account > span:last-child { display: none; }
   .demo-header-right { padding: 0 13px 0 8px; gap: 7px; }
   .demo-header-account { display: flex; }
   .demo-header-balance, .demo-header-right .demo-icon-action[aria-label="About this demo"] { display: none; }
   .demo-main { padding: 0 15px 24px; }
-  .demo-main-top { justify-content: flex-end; min-height: 60px; }
-  .demo-path { display: none; }
-  .demo-balance-label { font-size: 8px; }
+  .demo-main-top { min-height: 60px; }
   .demo-balance strong { font-size: 17px; }
-  .demo-intro { margin-top: 34px; }
-  .demo-intro h1 { font-size: clamp(42px, 9.3vw, 54px); }
-  .demo-intro p { max-width: 320px; font-size: 11px; }
-  .demo-packages { margin-top: 41px; }
+  .demo-intro { margin-top: 65px; }
+  .demo-intro h1 { font-size: clamp(34px, 10.5vw, 46px); }
+  .demo-packages { margin-top: 72px; }
   .demo-section-title h2 { font-size: 21px; }
   .demo-package-list { padding: 4px 9px; }
   .demo-package-row { grid-template-columns: minmax(0, 1fr) 108px; grid-template-rows: auto auto; gap: 0 7px; min-height: 59px; padding: 7px 0 7px 4px; }
@@ -262,17 +244,14 @@
   .demo-package-bonus { grid-column: 1; grid-row: 2; margin: 3px 0 0 30px; padding: 3px 6px; font-size: 8px; }
   .demo-package-button { grid-column: 2; grid-row: 1 / span 2; height: 36px; }
   .demo-activity { margin-top: 44px; }
-  .demo-about { margin-top: 38px; }
-  .demo-footer { flex-wrap: wrap; margin-top: 37px; }
+  .demo-disclosure { margin-top: 48px; }
 }
 @media (max-width: 390px) {
-  .wordmark-badge { display: none; }
   .demo-package-previous { display: none; }
   .demo-amount-control input { font-size: 37px; }
   .demo-presets button { font-size: 9px; gap: 1px; }
 }
 @media (max-width: 350px) {
-  .demo-balance-label { display: none; }
   .demo-dialog-header { padding: 0 13px; }
   .demo-dialog-title { gap: 5px; }
   .demo-dialog-tools { gap: 6px; }

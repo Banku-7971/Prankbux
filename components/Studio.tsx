@@ -315,8 +315,8 @@ export default function Studio() {
   return (
     <div className="demo-shell" id="top">
       <header className="demo-topbar">
-        <a className="demo-wordmark" href="#top" aria-label="Roblox-style visual demo home">
-          <strong>ROBLOX</strong><span className="wordmark-badge">UNOFFICIAL DEMO</span>
+        <a className="demo-wordmark" href="#top" aria-label="Robux dashboard home">
+          <strong>ROBLOX</strong>
         </a>
         <nav className="demo-topnav" aria-label="Main navigation">
           <button type="button" onClick={showDemoInfo}>Charts</button>
@@ -356,29 +356,32 @@ export default function Studio() {
           <button type="button" onClick={showDemoInfo}><Store size={19} /> Official Store</button>
           <button type="button" onClick={showDemoInfo}><Gift size={19} /> Buy Gift Cards</button>
         </nav>
-        <div className="demo-sidebar-spacer" />
-        <div className="demo-sidebar-message"><Info size={18} /><strong>Just a preview</strong><p>Set a demo balance and try the send flow. No login, purchase, or actual transfer takes place.</p></div>
-        <span className="demo-sidebar-footer">UNOFFICIAL VISUAL DEMO · NOT ROBLOX</span>
+        <div className="demo-sidebar-promo">
+          <RobuxIcon />
+          <p>More fun with Roblox Plus. Explore what&apos;s new.</p>
+          <button type="button" onClick={showDemoInfo}>Learn more</button>
+        </div>
       </aside>
 
       <main className="demo-main">
-        <div className="demo-main-top"><span className="demo-path">VISUAL DEMO <ChevronRight size={14} /> ROBUX</span><div className="demo-balance">
-          <button type="button" className="demo-balance-value" onClick={() => openSettings("balance")} aria-label="Choose demo Robux balance"><span className="demo-balance-label">DEMO BALANCE</span><RobuxIcon /><strong>{balance.toLocaleString("en-US")}</strong></button>
+        <div className="demo-main-top"><div className="demo-balance">
+          <button type="button" className="demo-balance-value" onClick={() => openSettings("balance")} aria-label="Choose demo Robux balance"><RobuxIcon /><strong>{balance.toLocaleString("en-US")}</strong></button>
           <button type="button" className="demo-balance-send" onClick={() => openDialog()}><Send size={14} /> Send</button>
         </div></div>
-        <div className="demo-intro"><span className="demo-eyebrow">UNOFFICIAL VISUAL DEMO</span><h1>Enjoy up to 25%<br />more Robux</h1><p>Illustrative bonuses only. No purchase or real transfer is possible.</p></div>
+        <div className="demo-intro"><h1>Enjoy up to 25%<br />more Robux</h1></div>
         <section className="demo-packages" id="packages">
-          <div className="demo-section-title"><div><h2>Robux packages</h2><p>Preview an amount. The dollar figures are mock prices, not offers.</p></div><span className="demo-section-indicator"><span /> DEMO ONLY</span></div>
+          <div className="demo-section-title"><h2>Robux packages</h2></div>
           <div className="demo-package-list">{PACKAGES.map((item) => <div className="demo-package-row" key={item.amount}>
             <div className="demo-package-amount"><RobuxIcon /><strong>{Number(item.amount).toLocaleString("en-US")}</strong><span className="demo-package-previous"><RobuxIcon />{item.previous}</span></div>
             <span className="demo-package-bonus">{item.bonus}</span>
-            <button type="button" className={`demo-package-button ${"featured" in item && item.featured ? "featured" : ""}`} onClick={() => openDialog(item.amount)} aria-label={`Preview ${Number(item.amount).toLocaleString("en-US")} Robux; illustrative price ${item.price}; no purchase`} title="Demo only — no purchase">{item.price}</button>
+            <button type="button" className={`demo-package-button ${"featured" in item && item.featured ? "featured" : ""}`} onClick={() => openDialog(item.amount)} aria-label={`Preview ${Number(item.amount).toLocaleString("en-US")} Robux; illustrative price ${item.price}; no purchase`}>{item.price}</button>
           </div>)}</div>
-          <p className="demo-package-caption"><ShieldCheck size={15} /> Amounts, bonuses, and dollar figures are screenshot-style illustrations, not real offers. Nothing can be bought or transferred here.</p>
         </section>
         <section className="demo-activity" id="activity"><div className="demo-section-title"><div><h2>Recent previews</h2><p>Only visible on this device.</p></div><span className="demo-activity-count">{recent.length} SAVED</span></div>{recent.length ? <div className="demo-activity-list">{recent.map((item) => <button type="button" key={item.username} className="demo-activity-row" onClick={() => { openDialog(); setUsername(item.username); setPlayer(item); setLookupStatus(item.verified ? "found" : "preview"); }}><PlayerAvatar name={item.username} src={item.avatarUrl} className="demo-activity-avatar" /><span><strong>{item.displayName}</strong><small>@{item.username} · {item.verified ? "Public player" : "Unverified preview"}</small></span><span>Preview again <ChevronRight size={16} /></span></button>)}</div> : <div className="demo-activity-empty"><Clock3 size={20} /> Your recent previews will appear here after you try the send flow.</div>}</section>
-        <section className="demo-about" id="about"><div className="demo-about-icon"><Info size={19} /></div><div><strong>About this visual demo</strong><p>This is an independent interface exercise, not Roblox or a Roblox service. Searching a username may show a public avatar if Roblox&apos;s public APIs are available. The balance, packages, sending animation, and “Sent” screen are simulated. No account, password, purchase, or actual Robux transfer is involved.</p></div></section>
-        <footer className="demo-footer"><span>Visual-only interface demo</span><span>Not affiliated with Roblox. No Robux are sent.</span></footer>
+        <footer className="demo-disclosure" id="about" aria-label="About this site">
+          <strong>UNOFFICIAL VISUAL DEMO · NOT AFFILIATED WITH ROBLOX</strong>
+          <p>Illustrative bonuses only. No purchase or real transfer is possible. The DEMO BALANCE, prices, and “Sent” screen are simulated. Public usernames may display public avatars; no login or payment is needed.</p>
+        </footer>
       </main>
 
       {(dialogOpen || settingsDialog) && <div className="demo-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}><div ref={dialogRef} className="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="demo-dialog-title" tabIndex={-1}>

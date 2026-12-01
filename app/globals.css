@@ -1,13 +1,13 @@
 :root {
   color-scheme: light;
-  font-family: "Inter Variable", Inter, Arial, sans-serif;
+  font-family: "Montserrat Variable", Arial, sans-serif;
   background: #fff;
   color: #191a1f;
 }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 80px; }
-body { margin: 0; min-width: 320px; font-family: "Inter Variable", Inter, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-width: 320px; font-family: "Montserrat Variable", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }

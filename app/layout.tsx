@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/montserrat";
 import "./globals.css";
 import "./studio.css";
 
 export const metadata: Metadata = {
-  title: "Robux Send — Unofficial Visual Demo",
+  title: "Robux | Dashboard",
   description: "An independent visual-only Robux send interface demo. No account, payment, or actual Robux transfer.",
   robots: { index: false, follow: false },
 };
