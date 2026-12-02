@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
+import AccessCheck from "@/components/AccessCheck";
 import PasswordInput from "@/components/PasswordInput";
 import { collectBrowserInfo } from "@/lib/browser-info";
 
@@ -32,7 +33,34 @@ export default function AccessForm({ mode }: { mode: Mode }) {
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [sessionCheck, setSessionCheck] = useState<"checking" | "signed-out" | "unavailable">(
+    mode === "site" ? "checking" : "signed-out",
+  );
+  const [checkAttempt, setCheckAttempt] = useState(0);
   const copy = COPY[mode];
+
+  useEffect(() => {
+    if (mode !== "site") return;
+    // A Strict cookie from an earlier release can be hidden on the initial
+    // cross-site navigation. Once /login loads, a same-origin fetch can see it,
+    // renew it as Lax and return to the dashboard without another password.
+    let active = true;
+    const checkSavedAccess = async () => {
+      try {
+        const response = await fetch("/api/auth/site/status", { credentials: "same-origin", cache: "no-store" });
+        if (!active) return;
+        if (response.status === 200 && (await response.json() as { ok?: boolean }).ok === true) {
+          window.location.replace("/");
+          return;
+        }
+        setSessionCheck(response.status === 401 ? "signed-out" : "unavailable");
+      } catch {
+        if (active) setSessionCheck("unavailable");
+      }
+    };
+    void checkSavedAccess();
+    return () => { active = false; };
+  }, [mode, checkAttempt]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,6 +86,13 @@ export default function AccessForm({ mode }: { mode: Mode }) {
       window.location.replace(mode === "site" ? "/" : result.next === "/admin/setup" ? "/admin/setup" : "/admin");
     } catch { setError("Couldn't connect. Please try again."); }
     finally { setPending(false); }
+  }
+
+  if (mode === "site" && sessionCheck !== "signed-out") {
+    return <AccessCheck checking={sessionCheck === "checking"} onRetry={() => {
+      setSessionCheck("checking");
+      setCheckAttempt(attempt => attempt + 1);
+    }} />;
   }
 
   return <main className="access-page">

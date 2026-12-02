@@ -34,6 +34,12 @@ class Browser {
 }
 
 async function state() { return fetch(db + '/__test_state').then(response => response.json()); }
+async function setDeviceCheckUnavailable(unavailable) {
+  const response = await fetch(db + '/__test_device_check_unavailable', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unavailable }),
+  });
+  assert.equal(response.status, 200);
+}
 async function seedExistingBrowser(browser) {
   const token = randomBytes(32).toString('base64url');
   const salt = randomBytes(16).toString('hex');
@@ -62,7 +68,7 @@ async function seedExistingBrowser(browser) {
   assert.doesNotMatch(response.text, /Robux packages|Recent previews/);
   response = await first.get('/login');
   assert.equal(response.status, 200);
-  assert.match(response.text, /This page is locked/);
+  assert.match(response.text, /Checking saved access/); // The client checks older Strict cookies before showing the form.
   assert.doesNotMatch(response.text, /Robux packages/);
   assert.match(response.headers.get('cache-control'), /no-store/);
   assert.equal((await first.get('/api/players?username=builderman')).status, 401);
@@ -80,6 +86,7 @@ async function seedExistingBrowser(browser) {
   response = await owner.post('/api/auth/admin', { password: setupCode });
   assert.equal(response.status, 200, response.text);
   assert.match(response.text, /admin\/setup/);
+  assert.match(response.headers.get('set-cookie'), /SameSite=Strict/i); // Owner cookie is separate.
   assert.equal((await owner.get('/admin')).status, 307);
   assert.equal((await owner.get('/admin/setup')).status, 200);
   assert.equal((await owner.post('/api/admin/passwords', { label: 'Friends', password: friendsPassword, limit: 2 })).status, 401);
@@ -101,9 +108,35 @@ async function seedExistingBrowser(browser) {
 
   const legacy = await seedExistingBrowser(first);
   assert.equal((await first.get('/')).status, 200);
-  assert.equal((await first.get('/api/auth/site/status')).status, 200);
+  response = await first.get('/api/auth/site/status');
+  assert.equal(response.status, 200);
+  const statusCookie = response.headers.get('set-cookie') || '';
+  for (const attribute of [/pb_site=/, /Max-Age=31536000/i, /Path=\//i, /HttpOnly/i, /SameSite=lax/i]) {
+    assert.match(statusCookie, attribute);
+  }
   assert.equal((await first.get('/login')).status, 307); // Signed-in browser goes to the dashboard.
   const originalCookie = first.cookies.get('pb_site');
+  await setDeviceCheckUnavailable(true);
+  try {
+    response = await first.get('/api/auth/site/status');
+    assert.equal(response.status, 503); // An outage is not a revoked or missing session.
+    assert.equal(response.headers.get('set-cookie'), null);
+    assert.equal(first.cookies.get('pb_site'), originalCookie);
+    response = await first.get('/login');
+    assert.equal(response.status, 200);
+    assert.match(response.text, /verify access right now/i);
+    assert.doesNotMatch(response.text, /Unlock site/); // Do not falsely prompt for another password.
+    response = await first.get('/');
+    assert(response.status >= 500); // Protected page fails closed, not a login redirect.
+    assert.doesNotMatch(response.text, /Robux packages/);
+  } finally {
+    await setDeviceCheckUnavailable(false);
+  }
+  assert.equal((await first.get('/api/auth/site/status')).status, 200);
+  assert.equal((await first.get('/')).status, 200);
+  assert.equal(first.cookies.get('pb_site'), originalCookie);
+  assert.equal((await state()).activeDevices.length, 1); // No extra slot consumed on recovery.
+  console.log('Persistent visitor cookie and temporary access outage recovery: PASS');
   response = await first.post('/api/auth/site', { password: 'absolutely-not-the-password' });
   assert.equal(response.status, 409, response.text); // Regression: an existing cookie used to return 200 for ANY password.
   assert.match(response.text, /already signed in/i);
@@ -155,7 +188,9 @@ async function seedExistingBrowser(browser) {
   forged.cookies.set('pb_site', randomBytes(32).toString('base64url'));
   assert.equal((await forged.post('/api/auth/site', { password: 'definitely-wrong' })).status, 403);
   assert.equal((await forged.get('/')).status, 307);
-  assert.equal((await second.post('/api/auth/site', { password: friendsPassword })).status, 200);
+  response = await second.post('/api/auth/site', { password: friendsPassword });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('set-cookie'), /SameSite=lax/i); // New sign-ins also survive external links.
   assert.equal((await third.post('/api/auth/site', { password: friendsPassword })).status, 200);
   response = await fourth.post('/api/auth/site', { password: friendsPassword }); // Friends cap 2, overall still has room.
   assert.equal(response.status, 403);
@@ -277,6 +312,7 @@ async function seedExistingBrowser(browser) {
   response = await shortBrowser.post('/api/auth/site/logout', {});
   assert.equal(response.status, 200, response.text);
   assert.match(response.headers.get('set-cookie'), /Max-Age=0/i);
+  assert.match(response.headers.get('set-cookie'), /SameSite=lax/i);
   assert.equal(shortBrowser.cookies.has('pb_site'), false);
   assert.equal((await state()).activeDevices.length, slotsBeforeLogout - 1); // Logout releases the slot.
   assert.equal((await shortBrowser.get('/')).status, 307);

@@ -9,6 +9,7 @@ const devices = [];
 const admins = [];
 const events = [];
 const attempts = new Map();
+let deviceCheckUnavailable = false;
 let nextId = 1;
 
 function log(kind, outcome, ip, path, deviceId = null, details = {}) {
@@ -46,6 +47,7 @@ function rpc(name, p) {
       log(p.p_kind, p.p_outcome, p.p_ip, p.p_path, p.p_device, p.p_details); return null;
     }
     case 'api_check_device': {
+      if (deviceCheckUnavailable) throw new Error('Simulated temporary access-check outage');
       const device = activeDevices().find(d => d.token_hash === p.p_token_hash);
       if (device) device.last_seen_at = now;
       return device?.id || null;
@@ -153,6 +155,11 @@ http.createServer(async (req, res) => {
         passwords: passwords.map(p => ({ id: p.id, label: p.label, max_devices: p.max_devices, disabled_at: p.disabled_at,
           used: activeDevices().filter(d => d.password_id === p.id).length })),
         maxDevices: config.max_devices, eventCount: events.length };
+    } else if (req.method === 'POST' && url.pathname === '/__test_device_check_unavailable') {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      deviceCheckUnavailable = JSON.parse(body).unavailable === true;
+      result = { unavailable: deviceCheckUnavailable };
     } else if (req.method === 'POST' && url.pathname === '/__test_seed_legacy') {
       let body = '';
       for await (const chunk of req) body += chunk;

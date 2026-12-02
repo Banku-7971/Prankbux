@@ -75,7 +75,10 @@ export async function adminSession(request?: NextRequest): Promise<{ state: "rea
 
 export function setSessionCookie(response: NextResponse, kind: "site" | "admin", token: string) {
   response.cookies.set(kind === "site" ? SITE_COOKIE : ADMIN_COOKIE, token, {
-    httpOnly: true, secure: HOSTED, sameSite: "strict", path: "/",
+    // Lax allows a returning visitor to open the site from an external link.
+    // Strict hid an existing cookie on that navigation and appeared to log out
+    // the browser. Mutating endpoints still require a same-origin JSON POST.
+    httpOnly: true, secure: HOSTED, sameSite: kind === "site" ? "lax" : "strict", path: "/",
     maxAge: kind === "site" ? 365 * 24 * 60 * 60 : 7 * 24 * 60 * 60,
   });
 }
@@ -88,7 +91,7 @@ export function clearAdminCookie(response: NextResponse) {
 
 export function clearSiteCookie(response: NextResponse) {
   response.cookies.set(SITE_COOKIE, "", {
-    httpOnly: true, secure: HOSTED, sameSite: "strict", path: "/", maxAge: 0,
+    httpOnly: true, secure: HOSTED, sameSite: "lax", path: "/", maxAge: 0,
   });
 }
 

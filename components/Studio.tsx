@@ -7,6 +7,7 @@ import {
   LogOut, Repeat2, Search, Settings, SquarePen, Store, Upload, UserRound,
   Users, UsersRound, X,
 } from "lucide-react";
+import AccessCheck from "@/components/AccessCheck";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import { normalizeUsername, safeAvatarUrl, USERNAME_PATTERN } from "@/lib/players";
 
@@ -141,6 +142,8 @@ export default function Studio() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const [accessState, setAccessState] = useState<"active" | "checking" | "unavailable">("active");
+  const [accessRetry, setAccessRetry] = useState(0);
   const [storageReady, setStorageReady] = useState(false);
   const mobileMenuButton = useRef<HTMLButtonElement>(null);
   const usernameInput = useRef<HTMLInputElement>(null);
@@ -179,8 +182,9 @@ export default function Studio() {
   }, [balance, storageReady]);
 
   useEffect(() => {
-    // Re-check revocation on return and while the dashboard stays open. A
-    // valid check also renews the cookie so returning browsers keep their slot.
+    // Only a definitive 401 means the cookie is missing or revoked. A 503,
+    // unexpected response or network error cannot end the session: hide the
+    // dashboard until access can be verified again, without clearing the cookie.
     let active = true;
     let pending = false;
     const checkAccess = async () => {
@@ -188,17 +192,32 @@ export default function Studio() {
       pending = true;
       try {
         const response = await fetch("/api/auth/site/status", { credentials: "same-origin", cache: "no-store" });
-        if (active && !response.ok) window.location.replace("/login");
+        if (!active) return;
+        if (response.status === 401) { window.location.replace("/login"); return; }
+        if (response.status === 200 && (await response.json() as { ok?: boolean }).ok === true) {
+          if (active) setAccessState("active");
+        } else {
+          setAccessState("unavailable");
+        }
       } catch {
-        if (active) window.location.replace("/login");
+        if (active) setAccessState("unavailable");
       } finally { pending = false; }
     };
     void checkAccess();
-    const interval = window.setInterval(() => { if (document.visibilityState === "visible") void checkAccess(); }, 5 * 60 * 1000);
-    const onVisibility = () => { if (document.visibilityState === "visible") void checkAccess(); };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => { active = false; window.clearInterval(interval); document.removeEventListener("visibilitychange", onVisibility); };
-  }, []);
+    const onReturn = () => { if (document.visibilityState === "visible") void checkAccess(); };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) onReturn(); };
+    const interval = window.setInterval(onReturn, 30_000);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [accessRetry]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -394,6 +413,11 @@ export default function Studio() {
   const amountIsValid = validAmount(amount) && (amount === "unlimited" || Number(amount) <= balance);
   const hasEnoughDemoBalance = amount === "unlimited" || !validAmount(amount) || Number(amount) <= balance;
   const balanceIsValid = /^\d{1,9}$/.test(balanceDraft) && Number(balanceDraft) <= 999_999_999;
+
+  if (accessState !== "active") return <AccessCheck checking={accessState === "checking"} onRetry={() => {
+    setAccessState("checking");
+    setAccessRetry(attempt => attempt + 1);
+  }} />;
 
   return (
     <div className="demo-shell" id="top">

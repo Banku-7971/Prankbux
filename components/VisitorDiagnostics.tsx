@@ -7,29 +7,8 @@ import { collectBrowserInfo } from "@/lib/browser-info";
 // display/timezone hints to the owner-only 90-day activity log. No persistent
 // fingerprint, precise GPS or new tracking cookie is created.
 export default function VisitorDiagnostics() {
-  useEffect(() => {
-    // Revoking a device immediately invalidates its server-side session. Check
-    // on focus and periodically so an already open tab also leaves the page.
-    let checking = false;
-    const verify = async () => {
-      if (document.visibilityState === "hidden" || checking) return;
-      checking = true;
-      try {
-        const response = await fetch("/api/auth/site/status", { credentials: "same-origin", cache: "no-store" });
-        if (response.status === 401) window.location.replace("/login");
-      } catch { /* A network outage cannot grant access to server routes. */ }
-      finally { checking = false; }
-    };
-    const timer = window.setInterval(() => void verify(), 30_000);
-    window.addEventListener("focus", verify);
-    document.addEventListener("visibilitychange", verify);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", verify);
-      document.removeEventListener("visibilitychange", verify);
-    };
-  }, []);
-
+  // Studio handles the single revocation check on focus and every 30 seconds.
+  // This component only adds optional browser hints to the protected visit log.
   useEffect(() => {
     const controller = new AbortController();
     try {
