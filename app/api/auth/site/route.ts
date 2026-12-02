@@ -12,8 +12,10 @@ export async function POST(request: NextRequest) {
   try {
     const existing = await siteSession(request);
     if (existing) {
-      await recordEvent("site_login", "returning", ip, "/login", existing, request.headers);
-      return jsonResult({ ok: true });
+      // A valid cookie already grants access. Never report a login as successful
+      // without checking the submitted password, even for a returning browser.
+      await recordEvent("site_login", "already_signed_in", ip, "/login", existing, request.headers);
+      return jsonResult({ error: "You are already signed in. Log out before signing in again." }, 409);
     }
     const allowed = await rpc<boolean>("api_rate_limit", { p_kind: "site", p_ip: ip });
     if (!allowed) {

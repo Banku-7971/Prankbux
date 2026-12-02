@@ -123,6 +123,13 @@ function rpc(name, p) {
       if (!device) return false;
       device.revoked = true; log('revoke', 'revoked', p.p_ip, '/admin', device.id); return true;
     }
+    case 'api_end_device_session': {
+      const device = activeDevices().find(d => d.token_hash === p.p_token_hash);
+      if (!device) return false;
+      device.revoked = true;
+      log('revoke', 'visitor_logout', p.p_ip, '/api/auth/site/logout', device.id);
+      return true;
+    }
     case 'api_end_admin_session': {
       const session = admins.find(a => a.hash === p.p_token_hash);
       if (session) session.revoked = true;

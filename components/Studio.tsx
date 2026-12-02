@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Backpack, Bell, Check, ChevronRight, Clock3,
   Gift, Home, Info, Menu, MessageSquareText, Newspaper, PersonStanding,
-  Repeat2, Search, Settings, SquarePen, Store, Upload, UserRound,
+  LogOut, Repeat2, Search, Settings, SquarePen, Store, Upload, UserRound,
   Users, UsersRound, X,
 } from "lucide-react";
 import PlayerAvatar from "@/components/PlayerAvatar";
@@ -139,6 +139,8 @@ export default function Studio() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const [storageReady, setStorageReady] = useState(false);
   const mobileMenuButton = useRef<HTMLButtonElement>(null);
   const usernameInput = useRef<HTMLInputElement>(null);
@@ -244,6 +246,30 @@ export default function Studio() {
     }, 60);
     return () => window.clearTimeout(timer);
   }, [dialogOpen, settingsDialog, stage]);
+
+  async function logOut() {
+    if (loggingOut) return;
+    setLoggingOut(true); setLogoutError("");
+    try {
+      const response = await fetch("/api/auth/site/logout", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json" }, body: "{}",
+      });
+      if (!response.ok) throw new Error("Visitor logout failed");
+      lookupController.current?.abort();
+      if (sendTimer.current) clearTimeout(sendTimer.current);
+      try {
+        // A shared browser should not show the previous visitor's demo profile
+        // or recent usernames after the next person signs in.
+        for (const key of [RECENT_KEY, ACCOUNT_KEY, BALANCE_KEY]) localStorage.removeItem(key);
+        sessionStorage.removeItem("pb-last-visit-details");
+      } catch { /* Storage can be disabled without affecting server logout. */ }
+      window.location.replace("/login");
+    } catch {
+      setLogoutError("Couldn't log out. Please try again.");
+      setLoggingOut(false);
+    }
+  }
 
   function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }
   function closeMobileNav() { setMobileNavOpen(false); mobileMenuButton.current?.focus(); }
@@ -391,9 +417,12 @@ export default function Studio() {
           <button className="demo-icon-action demo-notifications" type="button" aria-label="Notifications" aria-expanded={infoOpen} onClick={() => setInfoOpen(!infoOpen)}><Bell size={22} /><span className="demo-notification-count" aria-hidden="true">9</span></button>
           <button className="demo-header-balance" type="button" onClick={() => openSettings("balance")} aria-label="Edit Robux balance"><RobuxIcon />{balance.toLocaleString("en-US")}</button>
           <button className="demo-icon-action" type="button" aria-label="Edit balance" onClick={() => openSettings("balance")}><Settings size={22} /></button>
+          <button className="demo-header-logout" type="button" aria-label={loggingOut ? "Logging out" : "Log out"}
+            onClick={() => void logOut()} disabled={loggingOut}><LogOut size={17} aria-hidden="true" /><span>{loggingOut ? "Logging out…" : "Log out"}</span></button>
         </div>
         {infoOpen && <div className="demo-header-popover" role="status"><strong>Nothing here yet</strong><p>This section is not available.</p><button type="button" onClick={() => setInfoOpen(false)}>Got it</button></div>}
       </header>
+      {logoutError && <p className="demo-logout-error" role="alert">{logoutError}</p>}
 
       {mobileNavOpen && <button className="demo-mobile-scrim" type="button" tabIndex={-1} aria-label="Close navigation" onClick={closeMobileNav} />}
       <aside id="demo-sidebar-navigation" className={`demo-sidebar${mobileNavOpen ? " is-open" : ""}`} aria-label="Sidebar navigation" onClick={(event) => { if (mobileNavOpen && event.target instanceof Element && event.target.closest("button")) closeMobileNav(); }}>
@@ -420,6 +449,9 @@ export default function Studio() {
           <p>More fun with Roblox Plus. Explore what&apos;s new.</p>
           <button type="button" onClick={showDemoInfo}>Learn more</button>
         </div>
+        <button className="demo-sidebar-logout" type="button" onClick={() => void logOut()} disabled={loggingOut}>
+          <LogOut size={19} aria-hidden="true" />{loggingOut ? "Logging out…" : "Log out"}
+        </button>
       </aside>
 
       <main className="demo-main">

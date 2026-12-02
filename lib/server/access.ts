@@ -86,6 +86,12 @@ export function clearAdminCookie(response: NextResponse) {
   });
 }
 
+export function clearSiteCookie(response: NextResponse) {
+  response.cookies.set(SITE_COOKIE, "", {
+    httpOnly: true, secure: HOSTED, sameSite: "strict", path: "/", maxAge: 0,
+  });
+}
+
 export function jsonResult(data: object, status = 200): NextResponse {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 }

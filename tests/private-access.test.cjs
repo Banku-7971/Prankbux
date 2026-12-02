@@ -85,6 +85,11 @@ async function seedExistingBrowser(browser) {
   assert.equal((await owner.post('/api/admin/passwords', { label: 'Friends', password: friendsPassword, limit: 2 })).status, 401);
   assert.equal((await owner.post('/api/admin/password', { newPassword: '  ' })).status, 400);
   assert.equal((await owner.post('/api/admin/password', { newPassword: adminPassword })).status, 200);
+  assert.equal((await owner.get('/admin/login')).status, 307); // The form cannot be opened again while signed in.
+  const ownerToken = owner.cookies.get('pb_admin');
+  response = await owner.post('/api/auth/admin', { password: adminPassword });
+  assert.equal(response.status, 409, response.text); // No second owner sign-in, even with a valid password.
+  assert.equal(owner.cookies.get('pb_admin'), ownerToken);
   response = await owner.get('/admin');
   assert.equal(response.status, 200, response.text.slice(0, 200));
   assert.match(response.text, /Keep access simple/);
@@ -97,6 +102,14 @@ async function seedExistingBrowser(browser) {
   const legacy = await seedExistingBrowser(first);
   assert.equal((await first.get('/')).status, 200);
   assert.equal((await first.get('/api/auth/site/status')).status, 200);
+  assert.equal((await first.get('/login')).status, 307); // Signed-in browser goes to the dashboard.
+  const originalCookie = first.cookies.get('pb_site');
+  response = await first.post('/api/auth/site', { password: 'absolutely-not-the-password' });
+  assert.equal(response.status, 409, response.text); // Regression: an existing cookie used to return 200 for ANY password.
+  assert.match(response.text, /already signed in/i);
+  assert.equal(first.cookies.get('pb_site'), originalCookie);
+  assert.equal((await first.post('/api/auth/site', { password: oldPassword })).status, 409);
+  assert.equal((await state()).activeDevices.length, 1);
   response = await second.post('/api/auth/site', { password: oldPassword }); // Existing 1-browser site cap.
   assert.equal(response.status, 403);
   assert.match(response.text, /site-wide browser slots are in use.*raise the site cap/i);
@@ -133,6 +146,15 @@ async function seedExistingBrowser(browser) {
   console.log('Multiple passwords, per-password limits, unlimited option, and preserved site cap: PASS');
 
   assert.equal((await owner.post('/api/admin/limit', { limit: 4 })).status, 200);
+  const stranger = new Browser('203.0.113.35');
+  response = await stranger.post('/api/auth/site', { password: 'definitely-wrong' });
+  assert.equal(response.status, 403); // An unsigned browser with a free slot MUST know an enabled password.
+  assert.equal(stranger.cookies.size, 0);
+  assert.equal((await stranger.get('/')).status, 307);
+  const forged = new Browser('203.0.113.36');
+  forged.cookies.set('pb_site', randomBytes(32).toString('base64url'));
+  assert.equal((await forged.post('/api/auth/site', { password: 'definitely-wrong' })).status, 403);
+  assert.equal((await forged.get('/')).status, 307);
   assert.equal((await second.post('/api/auth/site', { password: friendsPassword })).status, 200);
   assert.equal((await third.post('/api/auth/site', { password: friendsPassword })).status, 200);
   response = await fourth.post('/api/auth/site', { password: friendsPassword }); // Friends cap 2, overall still has room.
@@ -143,7 +165,7 @@ async function seedExistingBrowser(browser) {
   assert.equal(JSON.parse(wrongPassword.text).error, perPasswordFullError); // No per-password guessing oracle.
   assert.equal((await fourth.post('/api/auth/site', { password: publicPassword })).status, 200);
   assert.equal((await fifth.post('/api/auth/site', { password: publicPassword })).status, 403); // Site cap 4.
-  assert.equal((await second.post('/api/auth/site', { password: publicPassword })).status, 200); // Returning browser uses no second slot.
+  assert.equal((await second.post('/api/auth/site', { password: publicPassword })).status, 409); // Already signed in: no second login.
   snapshot = await state();
   assert.equal(snapshot.activeDevices.length, 4);
   assert.equal(snapshot.passwords.find(p => p.label === 'Friends').used, 2);
@@ -201,6 +223,9 @@ async function seedExistingBrowser(browser) {
   assert.equal((await owner.post('/api/admin/revoke', { id: secondId })).status, 200);
   assert.equal((await second.get('/')).status, 307);
   assert.equal((await second.get('/api/auth/site/status')).status, 401);
+  assert.equal((await second.post('/api/auth/site/logout', {})).status, 200); // Clears an already revoked cookie.
+  assert.equal(second.cookies.has('pb_site'), false);
+  assert.equal((await state()).activeDevices.length, 3);
   assert.equal((await first.get('/')).status, 200);
   assert.equal((await third.get('/')).status, 200);
   assert.equal((await fourth.get('/')).status, 200);
@@ -242,7 +267,30 @@ async function seedExistingBrowser(browser) {
   snapshot = await state();
   assert.equal(snapshot.passwords.find(p => /^Password \d+$/.test(p.label) && p.max_devices === null)?.used, 0);
   assert.equal((await owner.post('/api/admin/limit', { limit: 7 })).status, 200);
-  assert.equal((await new Browser('203.0.113.27').post('/api/auth/site', { password: 'z' })).status, 200);
+  const shortBrowser = new Browser('203.0.113.27');
+  assert.equal((await shortBrowser.post('/api/auth/site', { password: 'z' })).status, 200);
+  const shortToken = shortBrowser.cookies.get('pb_site');
+  const slotsBeforeLogout = (await state()).activeDevices.length;
+  assert.equal((await shortBrowser.post('/api/auth/site/logout', {}, 'https://evil.example')).status, 403);
+  assert.equal((await state()).activeDevices.length, slotsBeforeLogout);
+  assert.equal((await shortBrowser.get('/')).status, 200);
+  response = await shortBrowser.post('/api/auth/site/logout', {});
+  assert.equal(response.status, 200, response.text);
+  assert.match(response.headers.get('set-cookie'), /Max-Age=0/i);
+  assert.equal(shortBrowser.cookies.has('pb_site'), false);
+  assert.equal((await state()).activeDevices.length, slotsBeforeLogout - 1); // Logout releases the slot.
+  assert.equal((await shortBrowser.get('/')).status, 307);
+  assert.equal((await shortBrowser.get('/api/auth/site/status')).status, 401);
+  assert.equal((await shortBrowser.get('/login')).status, 200);
+  assert.equal((await shortBrowser.post('/api/auth/site', { password: 'wrong' })).status, 403);
+  const replay = new Browser('203.0.113.28');
+  replay.cookies.set('pb_site', shortToken);
+  assert.equal((await replay.get('/')).status, 307); // Even a copied old cookie can't get back in.
+  assert.equal((await replay.get('/api/auth/site/status')).status, 401);
+  assert.equal((await shortBrowser.post('/api/auth/site', { password: 'z' })).status, 200);
+  assert.notEqual(shortBrowser.cookies.get('pb_site'), shortToken);
+  assert.equal((await state()).activeDevices.length, slotsBeforeLogout);
+  assert.equal((await first.get('/')).status, 200); // No other browser is logged out.
   assert.equal((await owner.post('/api/admin/password', { currentPassword: adminPassword, newPassword: 'X' })).status, 200);
   assert.equal((await owner.post('/api/auth/admin/logout', {})).status, 200);
   assert.equal((await owner.post('/api/auth/admin', { password: adminPassword })).status, 403);

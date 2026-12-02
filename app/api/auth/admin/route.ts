@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { clientIp, constantTimeMatch, jsonBody, jsonResult, newSessionToken, sameOrigin, setSessionCookie, tokenHash, verifyPassword } from "@/lib/server/access";
+import { adminSession, clientIp, constantTimeMatch, jsonBody, jsonResult, newSessionToken, sameOrigin, setSessionCookie, tokenHash, verifyPassword } from "@/lib/server/access";
 import { getAccessConfig, recordEvent, rpc } from "@/lib/server/access-db";
 
 export const runtime = "nodejs";
@@ -9,6 +9,10 @@ export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return jsonResult({ error: "Invalid request." }, 403);
   const ip = clientIp(request.headers);
   try {
+    if (await adminSession(request)) {
+      await recordEvent("admin_login", "already_signed_in", ip, "/admin/login", undefined, request.headers);
+      return jsonResult({ error: "You are already signed in as the owner. Log out before signing in again." }, 409);
+    }
     const allowed = await rpc<boolean>("api_rate_limit", { p_kind: "admin", p_ip: ip });
     if (!allowed) {
       await recordEvent("admin_login", "rate_limited", ip, "/admin/login", undefined, request.headers);
